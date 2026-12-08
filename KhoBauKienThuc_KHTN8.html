@@ -5,6 +5,30 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hành Trình Truy Tìm Kho Báu Kiến Thức - KHTN 8</title>
+  /* Tối ưu hiển thị khi cầm dọc điện thoại */
+@media (max-aspect-ratio: 1/1) {
+  #app-stage {
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+  }
+  #hud-bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .land-node {
+    width: 24vw;
+  }
+  .modal-box, .start-box {
+    width: 96% !important;
+    max-height: 94%;
+  }
+  .match-grid, .buckets-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
   <style>
     :root {
       --navy: #0f172a;
