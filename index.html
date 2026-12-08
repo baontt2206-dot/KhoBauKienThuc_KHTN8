@@ -1,33 +1,10 @@
+```html
 <!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hành Trình Truy Tìm Kho Báu Kiến Thức - KHTN 8</title>
-  /* Tối ưu hiển thị khi cầm dọc điện thoại */
-@media (max-aspect-ratio: 1/1) {
-  #app-stage {
-    width: 100vw;
-    height: 100vh;
-    border-radius: 0;
-  }
-  #hud-bar {
-    height: auto;
-    flex-wrap: wrap;
-    padding: 6px 8px;
-    gap: 5px;
-  }
-  .land-node {
-    width: 24vw;
-  }
-  .modal-box, .start-box {
-    width: 96% !important;
-    max-height: 94%;
-  }
-  .match-grid, .buckets-grid {
-    grid-template-columns: 1fr !important;
-  }
-}
   <style>
     :root {
       --navy: #0f172a;
@@ -134,6 +111,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .hud-btn {
@@ -340,6 +318,8 @@
     .welcome-card {
       max-width: 820px;
       width: 100%;
+      max-height: 92%;
+      overflow-y: auto;
       background: linear-gradient(145deg, #1e293b, #0f172a);
       border: 3px solid var(--gold);
       border-radius: 26px;
@@ -382,6 +362,7 @@
     .char-picker {
       display: flex;
       justify-content: center;
+      flex-wrap: wrap;
       gap: 12px;
       margin-top: 12px;
     }
@@ -418,6 +399,7 @@
       gap: 12px;
       padding-bottom: 12px;
       border-bottom: 2px solid rgba(255,255,255,0.12);
+      flex-wrap: wrap;
     }
 
     .progress-steps {
@@ -674,6 +656,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 14px;
+      flex-wrap: wrap;
     }
     .feedback-box.show { display: flex; }
     .feedback-box.ok { background: rgba(16,185,129,0.2); border: 2px solid var(--mint); color: #d1fae5; }
@@ -752,6 +735,43 @@
       pointer-events: none;
       z-index: 60;
     }
+
+    /* Tối ưu hiển thị khi cầm dọc điện thoại */
+    @media (max-aspect-ratio: 1/1) {
+      #app-stage {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+      }
+      .hud-bar {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .welcome-card, .modal-card {
+        padding: 18px 16px;
+      }
+      .welcome-title {
+        font-size: 1.45em;
+      }
+      .mode-grid, .options-grid, .match-grid, .badges-grid {
+        grid-template-columns: 1fr;
+      }
+      .map-footer {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .inventory-dock {
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .teacher-bar {
+        width: 96%;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+    }
   </style>
 </head>
 <body>
@@ -788,7 +808,7 @@
       <!-- THANH ĐIỀU KHIỂN ĐỘI CHO GIÁO VIÊN -->
       <div id="teacher-bar" class="teacher-bar">
         <span style="font-weight:900; color:#fda4af; font-size:0.85em;">👩‍🏫 TIVI LỚP HỌC:</span>
-        <div id="teams-container" style="display:flex; gap:8px;"></div>
+        <div id="teams-container" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
         <button class="hud-btn" onclick="unlockAllPrompt()" title="Chế độ GV tự động mở mọi vùng">🔓 Mở tất cả</button>
       </div>
 
@@ -1623,9 +1643,9 @@
       avatar: '🧑‍🔬',
       score: 0,
       streak: 0,
-      unlockedUpTo: 0, // 0..5
-      completedRegions: [], // array of region id
-      mistakes: [], // { regionId, qIdx, prompt, explain }
+      unlockedUpTo: 0,
+      completedRegions: [],
+      mistakes: [],
       teams: [
         { name: 'Đội 1', score: 0 },
         { name: 'Đội 2', score: 0 },
@@ -1633,21 +1653,18 @@
         { name: 'Đội 4', score: 0 }
       ],
       activeTeam: 0,
-      // Challenge runtime
       currRegion: 0,
       currQ: 0,
-      qStatus: [], // 'pending' | 'ok' | 'err'
+      qStatus: [],
       isRemedial: false,
       remedialQ: null,
       answeredCurrent: false,
-      // Interactive temp selections
       mcqChoice: null,
       tfChoices: {},
       dragPicked: null,
-      dragAssign: {}, // itemIndex -> zoneIndex
+      dragAssign: {},
       matchLeftPicked: null,
-      matchPairs: {}, // leftIdx -> rightIdx
-      // Timer
+      matchPairs: {},
       timerDuration: 30,
       timerLeft: 30,
       timerHandle: null
@@ -1856,7 +1873,6 @@
         ? '🎯 Chế độ luyện tập củng cố kiến thức'
         : reg.sub;
 
-      // Thanh bước
       const stepsEl = document.getElementById('progress-steps');
       stepsEl.innerHTML = '';
       reg.questions.forEach((_, idx) => {
@@ -1961,7 +1977,6 @@
         pool.className = 'drag-pool';
         pool.id = 'drag-pool';
 
-        // Xáo trộn nhẹ thứ tự thẻ hiển thị
         const indices = q.items.map((_, i) => i).sort((a, b) => ((a * 7 + 3) % 5) - ((b * 7 + 3) % 5));
         indices.forEach(idx => {
           const chip = document.createElement('div');
@@ -1974,7 +1989,8 @@
             state.dragPicked = idx;
             e.dataTransfer.setData('text/plain', idx);
           };
-          chip.onclick = (e) => { e.stopPropagation();
+          chip.onclick = (e) => {
+            e.stopPropagation();
             if (state.answeredCurrent) return;
             AudioSys.click();
             document.querySelectorAll('.drag-chip').forEach(c => c.classList.remove('picked'));
@@ -2033,7 +2049,6 @@
           leftCol.appendChild(lBtn);
         });
 
-        // Đảo thứ tự cột phải cố định đẹp mắt
         const rOrder = [2, 0, 3, 1].filter(i => i < q.pairs.length);
         rOrder.forEach(rIdx => {
           const rBtn = document.createElement('div');
@@ -2044,7 +2059,6 @@
             if (state.answeredCurrent || state.matchLeftPicked === null) return;
             AudioSys.click();
             const lIdx = state.matchLeftPicked;
-            // Xóa ghép cũ nếu right đã nối với left khác
             Object.keys(state.matchPairs).forEach(k => {
               if (state.matchPairs[k] === rIdx) delete state.matchPairs[k];
             });
@@ -2457,9 +2471,9 @@
       requestAnimationFrame(tick);
     }
 
-    // Khởi chạy ban đầu
     loadState();
     renderMap();
   </script>
 </body>
 </html>
+```
