@@ -1,0 +1,2443 @@
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hành Trình Truy Tìm Kho Báu Kiến Thức - KHTN 8</title>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --indigo: #1e293b;
+      --sky: #38bdf8;
+      --blue: #2563eb;
+      --gold: #fbbf24;
+      --gold-dark: #d97706;
+      --mint: #10b981;
+      --coral: #f43f5e;
+      --purple: #8b5cf6;
+      --cream: #fffbeb;
+      --glass: rgba(15, 23, 42, 0.78);
+      --font-scale: 1;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+    input, textarea { user-select: text; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1e3a8a 0%, #090d16 100%);
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: calc(16px * var(--font-scale));
+    }
+
+    body.large-text { --font-scale: 1.18; }
+
+    /* Khung trình chiếu 16:9 */
+    #app-stage {
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      position: relative;
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 45%, #0369a1 100%);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.7), inset 0 0 0 3px rgba(255, 255, 255, 0.18);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Thanh HUD trên cùng */
+    .hud-bar {
+      height: 62px;
+      background: linear-gradient(90deg, rgba(15,23,42,0.92), rgba(30,41,59,0.9));
+      border-bottom: 2px solid rgba(251, 191, 36, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      z-index: 30;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: var(--gold);
+      font-size: 1.05em;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      box-shadow: 0 3px 0 #92400e;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 5px 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.88em;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-btn {
+      border: none;
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.85em;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .hud-btn:hover { background: rgba(255,255,255,0.26); transform: translateY(-1px); }
+    .hud-btn.active { background: var(--gold); color: #1e293b; }
+    .hud-btn.teacher-on { background: linear-gradient(135deg, #f43f5e, #fb923c); color: #fff; }
+
+    /* Màn hình chính */
+    .stage-body {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Thanh đội thi đấu (Chế độ giáo viên) */
+    .teacher-bar {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #fb7185;
+      border-radius: 14px;
+      padding: 6px 14px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+    .teacher-bar.show { display: flex; }
+    .team-card {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.08);
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 0.85em;
+      font-weight: 700;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+    .team-card.selected { border-color: var(--gold); background: rgba(251,191,36,0.2); }
+    .team-score-btn {
+      width: 22px; height: 22px; border-radius: 6px; border: none;
+      font-weight: 900; cursor: pointer; background: rgba(255,255,255,0.2); color: #fff;
+    }
+    .team-score-btn:hover { background: var(--mint); color: #052e16; }
+
+    /* Bản đồ phiêu lưu 3D Cartoon */
+    #map-screen {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 32%, #0284c7 68%, #0369a1 100%);
+    }
+
+    .clouds {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: 999px;
+      filter: drop-shadow(0 6px 8px rgba(0,0,0,0.1));
+      animation: floatCloud 42s linear infinite;
+    }
+    @keyframes floatCloud {
+      from { transform: translateX(-200px); }
+      to { transform: translateX(1450px); }
+    }
+
+    svg#adventure-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .map-path-line {
+      stroke-dasharray: 14 10;
+      animation: dashMove 1.8s linear infinite;
+    }
+    @keyframes dashMove {
+      to { stroke-dashoffset: -48; }
+    }
+
+    .island-node {
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .island-node:hover { transform: scale(1.07) translateY(-4px); }
+    .island-node.locked { filter: grayscale(0.75) brightness(0.75); cursor: not-allowed; }
+    .island-node.locked:hover { transform: none; }
+
+    .avatar-bob {
+      animation: avatarBob 1.8s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    @keyframes avatarBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .treasure-pulse {
+      animation: chestGlow 2s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    @keyframes chestGlow {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(251,191,36,0.5)); }
+      50% { transform: scale(1.06); filter: drop-shadow(0 0 22px rgba(251,191,36,0.95)); }
+    }
+
+    /* Thanh thông tin dưới bản đồ */
+    .map-footer {
+      position: absolute;
+      bottom: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .inventory-dock {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.86);
+      border: 2px solid rgba(255,255,255,0.22);
+      border-radius: 16px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      backdrop-filter: blur(8px);
+    }
+
+    .inv-slot {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: rgba(255,255,255,0.08);
+      border: 2px dashed rgba(255,255,255,0.25);
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+      position: relative;
+      transition: all 0.3s ease;
+    }
+    .inv-slot.collected {
+      background: linear-gradient(135deg, rgba(251,191,36,0.3), rgba(245,158,11,0.18));
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 12px rgba(251,191,36,0.4);
+    }
+
+    .map-tip {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.86);
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 10px 16px;
+      font-size: 0.9em;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Màn hình Khởi đầu / Giới thiệu */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.84);
+      backdrop-filter: blur(8px);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .overlay-screen.show { display: flex; }
+
+    .welcome-card {
+      max-width: 820px;
+      width: 100%;
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 3px solid var(--gold);
+      border-radius: 26px;
+      padding: 28px 34px;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.65);
+    }
+
+    .welcome-title {
+      font-size: 2.05em;
+      font-weight: 900;
+      background: linear-gradient(90deg, #fde047, #fb923c, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 0 0 8px 0;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 22px 0 14px 0;
+    }
+
+    .mode-card {
+      background: rgba(255,255,255,0.06);
+      border: 2px solid rgba(255,255,255,0.18);
+      border-radius: 18px;
+      padding: 18px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+    .mode-card:hover {
+      border-color: var(--gold);
+      background: rgba(251,191,36,0.12);
+      transform: translateY(-3px);
+    }
+
+    .char-picker {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .char-opt {
+      background: rgba(255,255,255,0.08);
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 14px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #fff;
+    }
+    .char-opt.active { border-color: var(--sky); background: rgba(56,189,248,0.22); }
+
+    /* Màn hình Thử thách */
+    #challenge-screen {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 100%);
+      z-index: 35;
+      display: none;
+      flex-direction: column;
+      padding: 16px 24px;
+    }
+    #challenge-screen.show { display: flex; }
+
+    .challenge-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid rgba(255,255,255,0.12);
+    }
+
+    .progress-steps {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .step-dot {
+      width: 32px; height: 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.18);
+      transition: all 0.25s ease;
+    }
+    .step-dot.done { background: var(--mint); }
+    .step-dot.wrong-dot { background: var(--coral); }
+    .step-dot.current { background: var(--gold); width: 46px; }
+
+    .timer-pill {
+      background: rgba(244, 63, 94, 0.2);
+      border: 2px solid var(--coral);
+      color: #fda4af;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .timer-pill.show { display: inline-flex; }
+
+    .challenge-body {
+      flex: 1;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 12px;
+      padding-top: 12px;
+      overflow-y: auto;
+    }
+
+    .q-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .q-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8em;
+      font-weight: 800;
+      text-transform: uppercase;
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    .q-level {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde047;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+
+    .q-prompt {
+      background: rgba(255,255,255,0.06);
+      border: 2px solid rgba(255,255,255,0.14);
+      border-radius: 16px;
+      padding: 14px 18px;
+      font-size: 1.08em;
+      font-weight: 600;
+      line-height: 1.48;
+    }
+
+    /* Các dạng tương tác */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .opt-btn {
+      background: rgba(255,255,255,0.08);
+      border: 2px solid rgba(255,255,255,0.2);
+      color: #f8fafc;
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: left;
+      font-size: 0.98em;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.15s ease;
+    }
+    .opt-btn:hover { background: rgba(56,189,248,0.18); border-color: var(--sky); }
+    .opt-btn.selected { background: rgba(251,191,36,0.22); border-color: var(--gold); }
+    .opt-btn.correct { background: rgba(16,185,129,0.28); border-color: var(--mint); }
+    .opt-btn.wrong { background: rgba(244,63,94,0.28); border-color: var(--coral); }
+
+    .opt-key {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: rgba(255,255,255,0.15);
+      display: grid; place-items: center; font-weight: 900; flex-shrink: 0;
+    }
+
+    /* Đúng / Sai 4 ý */
+    .tf-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .tf-row {
+      background: rgba(255,255,255,0.07);
+      border: 2px solid rgba(255,255,255,0.14);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .tf-row.correct-row { border-color: var(--mint); background: rgba(16,185,129,0.16); }
+    .tf-row.wrong-row { border-color: var(--coral); background: rgba(244,63,94,0.16); }
+    .tf-choices { display: flex; gap: 8px; flex-shrink: 0; }
+    .tf-btn {
+      padding: 6px 14px; border-radius: 8px; border: 2px solid rgba(255,255,255,0.25);
+      background: transparent; color: #fff; font-weight: 800; cursor: pointer;
+    }
+    .tf-btn.active-true { background: var(--mint); border-color: var(--mint); color: #052e16; }
+    .tf-btn.active-false { background: var(--coral); border-color: var(--coral); color: #fff; }
+
+    /* Điền khuyết */
+    .fill-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 18px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 16px;
+    }
+    .fill-input {
+      width: min(440px, 90%);
+      padding: 14px 18px;
+      font-size: 1.25em;
+      font-weight: 800;
+      text-align: center;
+      border-radius: 12px;
+      border: 3px solid var(--sky);
+      background: #0f172a;
+      color: #fde047;
+      outline: none;
+    }
+    .fill-input:focus { border-color: var(--gold); }
+
+    /* Kéo thả */
+    .drag-arena {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 12px;
+    }
+    .drag-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 12px;
+      min-height: 54px;
+    }
+    .drag-chip {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      border: 2px solid #93c5fd;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: grab;
+      font-size: 0.92em;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+    }
+    .drag-chip.picked { outline: 3px solid var(--gold); transform: scale(1.04); }
+    .drop-zones {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .drop-zone {
+      background: rgba(255,255,255,0.06);
+      border: 2px dashed rgba(255,255,255,0.32);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 120px;
+      cursor: pointer;
+    }
+    .drop-zone.over { border-color: var(--gold); background: rgba(251,191,36,0.12); }
+    .drop-zone-title {
+      font-weight: 800;
+      font-size: 0.9em;
+      color: var(--gold);
+      text-align: center;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+    }
+
+    /* Ghép nối */
+    .match-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .match-col { display: flex; flex-direction: column; gap: 9px; }
+    .match-item {
+      background: rgba(255,255,255,0.08);
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .match-item.selected { border-color: var(--gold); background: rgba(251,191,36,0.22); }
+    .match-item.paired { border-color: var(--sky); background: rgba(56,189,248,0.18); }
+    .match-tag {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--gold);
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 0.82em;
+    }
+
+    /* Thanh hành động & Phản hồi */
+    .challenge-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .feedback-box {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 0.93em;
+      line-height: 1.45;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .feedback-box.show { display: flex; }
+    .feedback-box.ok { background: rgba(16,185,129,0.2); border: 2px solid var(--mint); color: #d1fae5; }
+    .feedback-box.err { background: rgba(244,63,94,0.2); border: 2px solid var(--coral); color: #ffe4e6; }
+
+    .action-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cta-btn {
+      border: none;
+      padding: 11px 22px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.95em;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .cta-btn:hover { transform: translateY(-2px); }
+    .cta-primary { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #0f172a; box-shadow: 0 4px 0 #b45309; }
+    .cta-green { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 4px 0 #065f46; }
+    .cta-ghost { background: rgba(255,255,255,0.12); color: #fff; }
+    .cta-coral { background: linear-gradient(135deg, #f43f5e, #e11d48); color: #fff; }
+
+    .hint-box {
+      display: none;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px dashed var(--gold);
+      color: #fef08a;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.88em;
+    }
+    .hint-box.show { display: block; }
+
+    /* Modal Huy hiệu / Sổ tay / Chiến thắng */
+    .modal-card {
+      max-width: 760px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #1e293b, #0f172a);
+      border: 3px solid var(--sky);
+      border-radius: 22px;
+      padding: 24px 28px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.7);
+    }
+
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .badge-item {
+      background: rgba(255,255,255,0.06);
+      border: 2px solid rgba(255,255,255,0.14);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      opacity: 0.45;
+    }
+    .badge-item.unlocked {
+      opacity: 1;
+      border-color: var(--gold);
+      background: rgba(251,191,36,0.14);
+    }
+
+    #confetti-canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-stage">
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- THANH HUD -->
+    <header class="hud-bar">
+      <div class="brand">
+        <div class="brand-icon">🧭</div>
+        <div>
+          <div>KHO BÁU KIẾN THỨC KHTN 8</div>
+          <div style="font-size:0.7em; color:#94a3b8; font-weight:600;">Ôn tập Cuối Học Kì I · Bài 7 → Bài 15</div>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill" title="Tổng điểm">⭐ <span id="hud-score">0</span> XP</div>
+        <div class="stat-pill" title="Chuỗi trả lời đúng">🔥 Combo <span id="hud-streak">0</span></div>
+        <div class="stat-pill" title="Vật phẩm thu thập">🎒 <span id="hud-items">0</span>/6</div>
+        <div class="stat-pill" title="Số câu cần ôn lại" style="cursor:pointer;" onclick="openNotebook()">📓 Lỗi sai: <span id="hud-mistakes">0</span></div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-mode" class="hud-btn" onclick="toggleTeacherMode()">🧑 Cá nhân</button>
+        <button class="hud-btn" onclick="openBadges()">🏆 Huy hiệu</button>
+        <button id="btn-text" class="hud-btn" onclick="toggleLargeText()">A+</button>
+        <button id="btn-sound" class="hud-btn active" onclick="toggleSound()">🔊</button>
+        <button class="hud-btn" onclick="toggleFullscreen()">⛶</button>
+      </div>
+    </header>
+
+    <main class="stage-body">
+      <!-- THANH ĐIỀU KHIỂN ĐỘI CHO GIÁO VIÊN -->
+      <div id="teacher-bar" class="teacher-bar">
+        <span style="font-weight:900; color:#fda4af; font-size:0.85em;">👩‍🏫 TIVI LỚP HỌC:</span>
+        <div id="teams-container" style="display:flex; gap:8px;"></div>
+        <button class="hud-btn" onclick="unlockAllPrompt()" title="Chế độ GV tự động mở mọi vùng">🔓 Mở tất cả</button>
+      </div>
+
+      <!-- MÀN HÌNH BẢN ĐỒ PHIÊU LƯU 3D -->
+      <section id="map-screen">
+        <div class="clouds">
+          <div class="cloud" style="width:140px; height:42px; top:7%; animation-duration:45s;"></div>
+          <div class="cloud" style="width:105px; height:32px; top:14%; animation-duration:34s; animation-delay:-15s;"></div>
+          <div class="cloud" style="width:165px; height:48px; top:5%; animation-duration:55s; animation-delay:-28s;"></div>
+        </div>
+
+        <svg id="adventure-svg" viewBox="0 0 1280 658" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="55%" stop-color="#0284c7"/>
+              <stop offset="100%" stop-color="#0c4a6e"/>
+            </linearGradient>
+            <linearGradient id="sand3d" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fde68a"/>
+              <stop offset="100%" stop-color="#d97706"/>
+            </linearGradient>
+            <linearGradient id="grass3d" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4ade80"/>
+              <stop offset="100%" stop-color="#15803d"/>
+            </linearGradient>
+            <linearGradient id="lava3d" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fb7185"/>
+              <stop offset="100%" stop-color="#991b1b"/>
+            </linearGradient>
+            <linearGradient id="crystal3d" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#a5f3fc"/>
+              <stop offset="100%" stop-color="#0e7490"/>
+            </linearGradient>
+            <linearGradient id="stone3d" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#475569"/>
+            </linearGradient>
+            <filter id="drop3d" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="8" stdDeviation="5" flood-color="#082f49" flood-opacity="0.55"/>
+            </filter>
+          </defs>
+
+          <!-- Đại dương & Sóng 3D -->
+          <rect x="0" y="120" width="1280" height="538" fill="url(#seaGrad)" />
+          <path d="M0 150 Q160 130 320 150 T640 150 T960 150 T1280 150 L1280 120 L0 120 Z" fill="#bae6fd" opacity="0.25"/>
+          <path d="M40 270 Q90 258 140 270 M500 500 Q560 488 620 500 M930 220 Q990 208 1050 220" stroke="#e0f2fe" stroke-width="3" fill="none" opacity="0.4" stroke-linecap="round"/>
+
+          <!-- Đường hành trình nối 6 vùng đất tới Kho báu -->
+          <path d="M165 460 C235 450, 260 280, 345 265 C430 250, 470 430, 565 425 C660 420, 685 215, 780 220 C875 225, 875 435, 975 435 C1060 435, 1085 275, 1135 235"
+                fill="none" stroke="rgba(15,23,42,0.45)" stroke-width="14" stroke-linecap="round"/>
+          <path id="trail-glow" class="map-path-line"
+                d="M165 460 C235 450, 260 280, 345 265 C430 250, 470 430, 565 425 C660 420, 685 215, 780 220 C875 225, 875 435, 975 435 C1060 435, 1085 275, 1135 235"
+                fill="none" stroke="#fde047" stroke-width="6" stroke-linecap="round"/>
+
+          <!-- VÙNG 1: Thung Lũng Tốc Độ -->
+          <g id="node-0" class="island-node" onclick="enterRegion(0)" filter="url(#drop3d)">
+            <ellipse cx="165" cy="485" rx="95" ry="38" fill="#0e7490" opacity="0.5"/>
+            <path d="M78 465 Q165 510 252 465 L242 485 Q165 525 88 485 Z" fill="#92400e"/>
+            <ellipse cx="165" cy="462" rx="88" ry="34" fill="url(#grass3d)"/>
+            <polygon points="120,455 152,395 184,455" fill="#16a34a"/>
+            <polygon points="155,458 192,385 226,458" fill="#22c55e"/>
+            <text x="165" y="438" text-anchor="middle" font-size="28">⏳</text>
+            <rect x="75" y="502" width="180" height="32" rx="10" fill="#0f172a" stroke="#4ade80" stroke-width="2"/>
+            <text x="165" y="523" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">1. Thung Lũng Tốc Độ</text>
+            <text id="status-0" x="165" y="548" text-anchor="middle" fill="#fde047" font-size="12" font-weight="700"></text>
+          </g>
+
+          <!-- VÙNG 2: Vương Quốc Acid & Kiềm -->
+          <g id="node-1" class="island-node" onclick="enterRegion(1)" filter="url(#drop3d)">
+            <path d="M260 272 Q345 312 430 272 L422 292 Q345 328 268 292 Z" fill="#6b21a8"/>
+            <ellipse cx="345" cy="268" rx="86" ry="32" fill="#a855f7"/>
+            <rect x="315" y="210" width="60" height="48" rx="8" fill="#e9d5ff"/>
+            <polygon points="308,212 345,180 382,212" fill="#f43f5e"/>
+            <text x="345" y="248" text-anchor="middle" font-size="28">🧪</text>
+            <rect x="245" y="305" width="200" height="32" rx="10" fill="#0f172a" stroke="#c084fc" stroke-width="2"/>
+            <text x="345" y="326" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">2. Vương Quốc Acid &amp; Kiềm</text>
+            <text id="status-1" x="345" y="352" text-anchor="middle" fill="#fde047" font-size="12" font-weight="700"></text>
+          </g>
+
+          <!-- VÙNG 3: Đỉnh Núi Lửa Oxide -->
+          <g id="node-2" class="island-node" onclick="enterRegion(2)" filter="url(#drop3d)">
+            <path d="M480 432 Q565 472 650 432 L640 452 Q565 488 490 452 Z" fill="#450a0a"/>
+            <ellipse cx="565" cy="428" rx="86" ry="32" fill="url(#sand3d)"/>
+            <polygon points="512,425 548,355 582,355 618,425" fill="url(#lava3d)"/>
+            <ellipse cx="565" cy="355" rx="17" ry="6" fill="#fde047"/>
+            <text x="565" y="408" text-anchor="middle" font-size="28">🌋</text>
+            <rect x="470" y="466" width="190" height="32" rx="10" fill="#0f172a" stroke="#fb7185" stroke-width="2"/>
+            <text x="565" y="487" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">3. Đỉnh Núi Lửa Oxide</text>
+            <text id="status-2" x="565" y="512" text-anchor="middle" fill="#fde047" font-size="12" font-weight="700"></text>
+          </g>
+
+          <!-- VÙNG 4: Đảo Ngọc Muối Khoáng -->
+          <g id="node-3" class="island-node" onclick="enterRegion(3)" filter="url(#drop3d)">
+            <path d="M695 225 Q780 265 865 225 L855 245 Q780 282 705 245 Z" fill="#0e7490"/>
+            <ellipse cx="780" cy="222" rx="86" ry="32" fill="url(#crystal3d)"/>
+            <polygon points="745,218 765,165 785,218" fill="#67e8f9"/>
+            <polygon points="775,220 798,155 820,220" fill="#22d3ee"/>
+            <text x="780" y="205" text-anchor="middle" font-size="28">💎</text>
+            <rect x="680" y="258" width="200" height="32" rx="10" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
+            <text x="780" y="279" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">4. Đảo Ngọc Muối Khoáng</text>
+            <text id="status-3" x="780" y="304" text-anchor="middle" fill="#fde047" font-size="12" font-weight="700"></text>
+          </g>
+
+          <!-- VÙNG 5: Cánh Đồng Xanh Dinh Dưỡng -->
+          <g id="node-4" class="island-node" onclick="enterRegion(4)" filter="url(#drop3d)">
+            <path d="M890 442 Q975 482 1060 442 L1050 462 Q975 498 900 462 Z" fill="#78350f"/>
+            <ellipse cx="975" cy="438" rx="86" ry="32" fill="url(#grass3d)"/>
+            <rect x="945" y="382" width="60" height="45" rx="6" fill="#fef3c7"/>
+            <polygon points="938,384 975,355 1012,384" fill="#ea580c"/>
+            <text x="975" y="418" text-anchor="middle" font-size="28">🌾</text>
+            <rect x="865" y="476" width="220" height="32" rx="10" fill="#0f172a" stroke="#86efac" stroke-width="2"/>
+            <text x="975" y="497" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">5. Cánh Đồng Dinh Dưỡng</text>
+            <text id="status-4" x="975" y="522" text-anchor="middle" fill="#fde047" font-size="12" font-weight="700"></text>
+          </g>
+
+          <!-- VÙNG 6: Pháo Đài Mật Độ & Áp Lực -->
+          <g id="node-5" class="island-node" onclick="enterRegion(5)" filter="url(#drop3d)">
+            <path d="M1045 245 Q1135 285 1225 245 L1215 265 Q1135 302 1055 265 Z" fill="#334155"/>
+            <ellipse cx="1135" cy="242" rx="90" ry="34" fill="url(#stone3d)"/>
+            <rect x="1095" y="176" width="80" height="58" rx="6" fill="#94a3b8"/>
+            <rect x="1090" y="166" width="20" height="16" fill="#64748b"/>
+            <rect x="1125" y="166" width="20" height="16" fill="#64748b"/>
+            <rect x="1160" y="166" width="20" height="16" fill="#64748b"/>
+            <text x="1135" y="218" text-anchor="middle" font-size="28">🏰</text>
+            <rect x="1028" y="280" width="214" height="32" rx="10" fill="#0f172a" stroke="#fbbf24" stroke-width="2"/>
+            <text x="1135" y="301" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">6. Pháo Đài Mật Độ &amp; Áp Lực</text>
+            <text id="status-5" x="1135" y="326" text-anchor="middle" fill="#fde047" font-size="12" font-weight="700"></text>
+          </g>
+
+          <!-- RƯƠNG KHO BÁU TỐI THƯỢNG -->
+          <g id="final-chest" class="island-node treasure-pulse" onclick="openFinalTreasure()" transform="translate(1165, 118)">
+            <ellipse cx="45" cy="54" rx="44" ry="15" fill="rgba(251,191,36,0.35)"/>
+            <rect x="12" y="16" width="66" height="42" rx="8" fill="#b45309" stroke="#fde047" stroke-width="3"/>
+            <rect x="12" y="12" width="66" height="18" rx="6" fill="#f59e0b" stroke="#fde047" stroke-width="2.5"/>
+            <circle cx="45" cy="34" r="6" fill="#fef08a"/>
+            <text x="45" y="6" text-anchor="middle" fill="#fef08a" font-size="12" font-weight="900">KHO BÁU</text>
+          </g>
+
+          <!-- NHÂN VẬT THÁM HIỂM -->
+          <g id="player-avatar" class="avatar-bob" transform="translate(165, 395)">
+            <circle cx="0" cy="0" r="24" fill="#fbbf24" stroke="#fff" stroke-width="3" filter="url(#drop3d)"/>
+            <text id="avatar-emoji" x="0" y="9" text-anchor="middle" font-size="28">🧑‍🔬</text>
+          </g>
+        </svg>
+
+        <div class="map-footer">
+          <div class="inventory-dock">
+            <span style="font-weight:800; font-size:0.85em; color:#fde047;">BẢO BỐI:</span>
+            <div class="inv-slot" id="inv-0" title="Đồng hồ cát Xúc tác">🔒</div>
+            <div class="inv-slot" id="inv-1" title="Giấy quỳ Thần kỳ">🔒</div>
+            <div class="inv-slot" id="inv-2" title="Ngọn lửa Vôi sống">🔒</div>
+            <div class="inv-slot" id="inv-3" title="Tinh thể Kết tủa">🔒</div>
+            <div class="inv-slot" id="inv-4" title="Hạt giống NPK">🔒</div>
+            <div class="inv-slot" id="inv-5" title="Áp kế Hoàng gia">🔒</div>
+          </div>
+
+          <div class="map-tip">
+            <span id="map-guide-text">👉 Nhấn vào <b>Vùng đất đang sáng</b> để vượt thử thách &amp; mở khóa vùng tiếp theo!</span>
+            <button class="hud-btn" style="background:rgba(244,63,94,0.3)" onclick="resetProgress()">↻ Chơi lại từ đầu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MÀN HÌNH THỬ THÁCH -->
+      <section id="challenge-screen">
+        <div class="challenge-header">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <button class="hud-btn" onclick="exitChallenge()">⬅ Bản đồ</button>
+            <div>
+              <div id="ch-region-title" style="font-weight:900; font-size:1.1em; color:var(--gold);"></div>
+              <div id="ch-region-sub" style="font-size:0.78em; color:#94a3b8;"></div>
+            </div>
+          </div>
+
+          <div class="progress-steps" id="progress-steps"></div>
+
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div id="timer-pill" class="timer-pill">
+              ⏱ <span id="timer-val">30</span>s
+              <button class="hud-btn" style="padding:2px 7px;" onclick="cycleTimer()">⚙</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="challenge-body">
+          <div class="q-meta">
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span id="q-type-badge" class="q-badge"></span>
+              <span id="q-level-badge" class="q-badge q-level"></span>
+            </div>
+            <button class="hud-btn" onclick="showHint()">💡 Gợi ý</button>
+          </div>
+
+          <div id="q-content-area" style="display:flex; flex-direction:column; gap:12px;">
+            <div id="q-prompt" class="q-prompt"></div>
+            <div id="hint-box" class="hint-box"></div>
+            <div id="q-interactive"></div>
+          </div>
+
+          <div class="challenge-footer">
+            <div id="feedback-box" class="feedback-box">
+              <div id="feedback-text"></div>
+              <div id="feedback-actions" style="display:flex; gap:8px; flex-shrink:0;"></div>
+            </div>
+
+            <div class="action-row">
+              <div id="teacher-controls" style="display:none; gap:8px;">
+                <button class="cta-btn cta-ghost" onclick="teacherReveal()">👁 Hiện đáp án (Tivi)</button>
+                <button class="cta-btn cta-ghost" onclick="startTimer()">⏱ Bắt đầu đếm</button>
+              </div>
+              <div style="margin-left:auto; display:flex; gap:10px;">
+                <button id="btn-submit" class="cta-btn cta-primary" onclick="submitAnswer()">Kiểm tra đáp án ✔</button>
+                <button id="btn-next" class="cta-btn cta-green" style="display:none;" onclick="nextQuestion()">Tiếp theo ➡</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MÀN HÌNH CHÀO MỪNG -->
+      <div id="welcome-overlay" class="overlay-screen show">
+        <div class="welcome-card">
+          <h1 class="welcome-title">HÀNH TRÌNH TRUY TÌM KHO BÁU KIẾN THỨC</h1>
+          <p style="color:#cbd5e1; margin:0 0 8px 0;">
+            Chinh phục <b>6 Vùng Đất Bí Ẩn</b> — Hệ thống hóa trọn bộ đề cương cuối kì I <b>KHTN Lớp 8 (Bài 7 → Bài 15)</b>
+          </p>
+
+          <div class="char-picker">
+            <button class="char-opt active" onclick="pickAvatar('🧑‍🔬', this)">🧑‍🔬 Nhà Hóa Học</button>
+            <button class="char-opt" onclick="pickAvatar('👩‍🚀', this)">👩‍🚀 Phi Hành Gia</button>
+            <button class="char-opt" onclick="pickAvatar('🧙‍♂️', this)">🧙‍♂️ Pháp Sư Khoa Học</button>
+            <button class="char-opt" onclick="pickAvatar('🤖', this)">🤖 Robot Trí Tuệ</button>
+          </div>
+
+          <div class="mode-grid">
+            <div class="mode-card" onclick="startGame(false)">
+              <div style="font-size:1.8em;">🧑</div>
+              <div style="font-weight:900; font-size:1.1em; color:var(--sky); margin:6px 0;">CHẾ ĐỘ CÁ NHÂN</div>
+              <div style="font-size:0.86em; color:#cbd5e1; line-height:1.4;">
+                Tự lực vượt qua từng vùng đất để mở khóa chặng tiếp theo, sửa lỗi sai tức thì và thu thập đủ 6 bảo bối.
+              </div>
+            </div>
+            <div class="mode-card" onclick="startGame(true)">
+              <div style="font-size:1.8em;">👩‍🏫</div>
+              <div style="font-weight:900; font-size:1.1em; color:#fda4af; margin:6px 0;">CHẾ ĐỘ GIÁO VIÊN (TIVI LỚP)</div>
+              <div style="font-size:0.86em; color:#cbd5e1; line-height:1.4;">
+                Mở khóa tự do cả 6 vùng đất, chia 4 đội thi đấu cộng điểm trực tiếp, có đồng hồ đếm ngược &amp; nút hiện đáp án lớn.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL HUY HIỆU / SỔ TAY / KHO BÁU -->
+      <div id="modal-overlay" class="overlay-screen">
+        <div class="modal-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid rgba(255,255,255,0.12); padding-bottom:10px;">
+            <h2 id="modal-title" style="margin:0; color:var(--gold);"></h2>
+            <button class="hud-btn" onclick="closeModal()">✖ Đóng</button>
+          </div>
+          <div id="modal-body" style="margin-top:14px;"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /* ======================== ÂM THANH WEB AUDIO (OFFLINE) ======================== */
+    const AudioSys = {
+      ctx: null,
+      enabled: true,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      tone(freq, dur, type = 'sine', vol = 0.14, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        const t = this.ctx.currentTime + delay;
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur);
+      },
+      click() { this.tone(620, 0.06, 'triangle', 0.09); },
+      correct() {
+        this.tone(523.25, 0.12, 'triangle', 0.16, 0);
+        this.tone(659.25, 0.12, 'triangle', 0.16, 0.09);
+        this.tone(783.99, 0.22, 'triangle', 0.18, 0.18);
+      },
+      wrong() {
+        this.tone(240, 0.16, 'sawtooth', 0.1, 0);
+        this.tone(185, 0.24, 'sawtooth', 0.1, 0.13);
+      },
+      unlock() {
+        [523, 587, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, 'sine', 0.15, i * 0.08));
+      }
+    };
+
+    /* ======================== DỮ LIỆU ĐỀ CƯƠNG BÀI 7 -> 15 ======================== */
+    const REGIONS = [
+      {
+        id: 0,
+        name: 'Thung Lũng Tốc Độ',
+        sub: 'Bài 7: Tốc độ phản ứng & Chất xúc tác',
+        pos: [165, 395],
+        item: '⏳',
+        itemName: 'Đồng hồ cát Xúc tác',
+        badge: 'Nhà Giả Kim Tốc Độ',
+        questions: [
+          {
+            type: 'mcq', level: 'Nhận biết',
+            prompt: 'Khái niệm nào sau đây diễn tả đúng nhất về tốc độ phản ứng hóa học?',
+            options: [
+              'Đại lượng cho biết mức độ tỏa nhiệt hay thu nhiệt của phản ứng.',
+              'Đại lượng đặc trưng cho sự nhanh hay chậm của một phản ứng hóa học.',
+              'Tổng khối lượng các chất sản phẩm thu được sau phản ứng.',
+              'Thời gian để chất xúc tác bị tiêu hao hoàn toàn.'
+            ],
+            answer: 1,
+            hint: 'Tốc độ luôn gắn với việc phản ứng xảy ra nhanh hay chậm.',
+            explain: 'Tốc độ phản ứng là đại lượng đặc trưng cho sự nhanh hay chậm của một phản ứng hóa học.'
+          },
+          {
+            type: 'tf', level: 'Nhận biết & Thông hiểu',
+            prompt: 'Đánh giá Đúng hoặc Sai cho các nhận định về các yếu tố ảnh hưởng tới tốc độ phản ứng:',
+            statements: [
+              { text: 'Tăng nhiệt độ làm các hạt chuyển động nhanh hơn, tăng va chạm hiệu quả nên tốc độ phản ứng tăng.', ans: true },
+              { text: 'Chất xúc tác bị tiêu hao hết sau khi phản ứng hóa học kết thúc.', ans: false },
+              { text: 'Chẻ nhỏ củi trước khi nhóm bếp làm tăng diện tích tiếp xúc nên củi cháy nhanh hơn.', ans: true },
+              { text: 'Giảm nồng độ chất tham gia sẽ làm tăng tốc độ phản ứng.', ans: false }
+            ],
+            hint: 'Nhớ lại 5 yếu tố: nồng độ, nhiệt độ, áp suất, diện tích bề mặt và chất xúc tác (chất xúc tác không bị tiêu hao).',
+            explain: 'Chất xúc tác làm tăng tốc độ phản ứng nhưng giữ nguyên khối lượng và tính chất hóa học sau phản ứng. Giảm nồng độ làm giảm tốc độ.'
+          },
+          {
+            type: 'drag', level: 'Thông hiểu',
+            prompt: 'Kéo thả (hoặc chạm chọn) từng ứng dụng thực tế vào yếu tố chính làm thay đổi tốc độ phản ứng:',
+            zones: ['Nhiệt độ', 'Chất xúc tác', 'Diện tích tiếp xúc', 'Nồng độ'],
+            items: [
+              { text: 'Bảo quản thức ăn trong tủ lạnh để lâu hỏng', zone: 0 },
+              { text: 'Dùng men nở ủ bột làm bánh mì nhanh nở', zone: 1 },
+              { text: 'Nghiền nhỏ đá vôi trước khi nung vôi', zone: 2 },
+              { text: 'Thổi không khí giàu oxygen vào lò luyện gang', zone: 3 }
+            ],
+            hint: 'Tủ lạnh liên quan đến lạnh/nóng; men là chất sinh học xúc tác; nghiền nhỏ thay đổi bề mặt; giàu O₂ là thay đổi nồng độ.',
+            explain: 'Hạ nhiệt độ trong tủ lạnh làm chậm phản ứng phân hủy; men là enzyme xúc tác; nghiền nhỏ tăng diện tích tiếp xúc; tăng O₂ là tăng nồng độ.'
+          },
+          {
+            type: 'fill', level: 'Nhận biết',
+            prompt: 'Chất làm tăng tốc độ phản ứng nhưng vẫn giữ nguyên khối lượng và tính chất hóa học sau phản ứng gọi là:',
+            answers: ['chất xúc tác', 'chat xuc tac', 'xúc tác', 'xuc tac'],
+            displayAnswer: 'Chất xúc tác',
+            hint: 'Gồm 3 tiếng: C _ _ _   X _ _   T _ _.',
+            explain: 'Chất xúc tác làm tăng tốc độ phản ứng nhưng không bị tiêu hao trong quá trình phản ứng.'
+          },
+          {
+            type: 'match', level: 'Thông hiểu',
+            prompt: 'Ghép thí nghiệm bên trái với kết quả so sánh tốc độ phản ứng tương ứng bên phải:',
+            pairs: [
+              { left: 'Thanh Zn trong dung dịch HCl 2M', right: 'Khí H₂ thoát ra nhanh hơn trong HCl 0,5M' },
+              { left: 'Đốt bột sắt trong bình O₂', right: 'Cháy sáng nhanh hơn đốt đinh sắt' },
+              { left: 'Đun KClO₃ có thêm bột MnO₂', right: 'Phản ứng giải phóng O₂ nhanh hơn hẳn' },
+              { left: 'Hầm xương bằng nồi áp suất', right: 'Nhiệt độ sôi cao hơn nên xương nhanh nhừ' }
+            ],
+            hint: 'So sánh cặp yếu tố: nồng độ (2M vs 0,5M), diện tích bề mặt (bột vs đinh), xúc tác (MnO₂), nhiệt độ (nồi áp suất).',
+            explain: 'Tăng nồng độ, tăng diện tích tiếp xúc, thêm xúc tác thích hợp hoặc tăng nhiệt độ đều làm tốc độ phản ứng tăng.'
+          },
+          {
+            type: 'case', level: 'Vận dụng',
+            prompt: 'Tình huống: Ở 25°C, cho cùng khối lượng CaCO₃ tác dụng với lượng dư dung dịch HCl cùng nồng độ. Bình A dùng CaCO₃ dạng viên, bình B dùng CaCO₃ dạng bột mịn. Kết luận nào đúng?',
+            options: [
+              'Bình A thoát khí CO₂ nhanh hơn vì dạng viên nặng hơn.',
+              'Bình B thoát khí CO₂ nhanh hơn vì dạng bột có diện tích tiếp xúc với HCl lớn hơn.',
+              'Hai bình thoát khí với tốc độ như nhau vì nhiệt độ và nồng độ bằng nhau.',
+              'Bình A tạo ra tổng lượng khí CO₂ nhiều gấp đôi bình B.'
+            ],
+            answer: 1,
+            hint: 'Cùng khối lượng chất rắn, dạng bột hay dạng viên tiếp xúc với dung dịch acid nhiều hơn?',
+            explain: 'Dạng bột mịn có tổng diện tích tiếp xúc lớn hơn dạng viên nên phản ứng xảy ra nhanh hơn (tổng lượng khí cuối cùng bằng nhau).'
+          }
+        ]
+      },
+      {
+        id: 1,
+        name: 'Vương Quốc Acid & Kiềm',
+        sub: 'Bài 8 & 9: Acid, Base & Thang pH',
+        pos: [345, 200],
+        item: '🧪',
+        itemName: 'Giấy quỳ Thần kỳ',
+        badge: 'Bậc Thầy Thang pH',
+        questions: [
+          {
+            type: 'mcq', level: 'Nhận biết',
+            prompt: 'Hydroxide nào sau đây tan tốt trong nước và được gọi là kiềm?',
+            options: ['Cu(OH)₂', 'Fe(OH)₃', 'NaOH', 'Mg(OH)₂'],
+            answer: 2,
+            hint: 'Các kiềm thường gặp là hydroxide của kim loại kiềm/kiềm thổ: NaOH, KOH, Ba(OH)₂, Ca(OH)₂.',
+            explain: 'NaOH (sodium hydroxide) tan tốt trong nước tạo dung dịch kiềm; Cu(OH)₂, Fe(OH)₃, Mg(OH)₂ đều không tan.'
+          },
+          {
+            type: 'tf', level: 'Nhận biết & Thông hiểu',
+            prompt: 'Đánh giá Đúng/Sai về tính chất của dung dịch acid (HCl) và dung dịch kiềm (NaOH):',
+            statements: [
+              { text: 'Dung dịch HCl làm giấy quỳ tím chuyển sang màu đỏ.', ans: true },
+              { text: 'Dung dịch NaOH làm dung dịch phenolphthalein không màu chuyển sang màu hồng.', ans: true },
+              { text: 'Kim loại đồng (Cu) phản ứng mạnh với dung dịch HCl loãng giải phóng khí H₂.', ans: false },
+              { text: 'Phản ứng giữa acid và base luôn tạo thành muối và nước.', ans: true }
+            ],
+            hint: 'Lưu ý kim loại đồng (Cu) không tan trong dung dịch HCl loãng.',
+            explain: 'Acid hóa đỏ quỳ; kiềm hóa hồng phenolphthalein; phản ứng trung hòa tạo muối + nước; Cu đứng sau H nên không tác dụng với HCl loãng.'
+          },
+          {
+            type: 'drag', level: 'Thông hiểu',
+            prompt: 'Phân loại các dung dịch quen thuộc sau vào đúng khoảng môi trường trên thang pH:',
+            zones: ['Môi trường Acid (pH < 7)', 'Trung tính (pH = 7)', 'Môi trường Base (pH > 7)'],
+            items: [
+              { text: 'Nước cốt chanh (pH ≈ 2,4)', zone: 0 },
+              { text: 'Dịch vị dạ dày (pH ≈ 1,8)', zone: 0 },
+              { text: 'Nước tinh khiết (pH = 7,0)', zone: 1 },
+              { text: 'Nước vôi trong Ca(OH)₂ (pH ≈ 12)', zone: 2 }
+            ],
+            hint: 'pH < 7 là acid, pH = 7 là trung tính, pH > 7 là base (kiềm).',
+            explain: 'Chanh và dịch vị dạ dày chứa acid (pH < 7); nước tinh khiết trung tính (pH = 7); nước vôi trong có tính kiềm (pH > 7).'
+          },
+          {
+            type: 'fill', level: 'Thông hiểu',
+            prompt: 'Hoàn thành phương trình hóa học: Zn + 2HCl → ZnCl₂ + _____ (nhập công thức hóa học của chất khí sinh ra).',
+            answers: ['h2', 'h₂'],
+            displayAnswer: 'H₂',
+            hint: 'Acid tác dụng với kim loại hoạt động giải phóng khí hydrogen.',
+            explain: 'Zn + 2HCl → ZnCl₂ + H₂↑ (khí hydrogen).'
+          },
+          {
+            type: 'match', level: 'Nhận biết & Thông hiểu',
+            prompt: 'Ghép công thức hóa học với tên gọi và ứng dụng đúng trong thực tế:',
+            pairs: [
+              { left: 'HCl', right: 'Hydrochloric acid (có trong dịch vị dạ dày)' },
+              { left: 'H₂SO₄', right: 'Sulfuric acid (sản xuất phân bón, ắc quy)' },
+              { left: 'CH₃COOH', right: 'Acetic acid (thành phần chính của giấm ăn)' },
+              { left: 'Ca(OH)₂', right: 'Calcium hydroxide (nước vôi trong, khử chua đất)' }
+            ],
+            hint: 'Giấm ăn là acetic acid; dịch vị dạ dày chứa HCl.',
+            explain: 'Mỗi acid và base phổ biến đều có công thức và vai trò đặc trưng trong đời sống & sản xuất.'
+          },
+          {
+            type: 'case', level: 'Vận dụng',
+            prompt: 'Tình huống: Có 3 lọ mất nhãn đựng riêng biệt các dung dịch: HCl, NaOH và NaCl. Chỉ được dùng giấy quỳ tím để nhận biết, hiện tượng nào giúp phân biệt chính xác cả 3 lọ?',
+            options: [
+              'HCl không đổi màu; NaOH hóa đỏ; NaCl hóa xanh.',
+              'HCl hóa đỏ; NaOH hóa xanh; NaCl không làm đổi màu quỳ tím.',
+              'Cả HCl và NaCl đều hóa đỏ; NaOH hóa xanh.',
+              'Không thể phân biệt được bằng giấy quỳ tím.'
+            ],
+            answer: 1,
+            hint: 'Acid làm quỳ hóa đỏ, base (kiềm) làm quỳ hóa xanh, muối trung hòa NaCl có pH = 7.',
+            explain: 'Nhúng quỳ tím vào 3 mẫu: hóa đỏ là HCl, hóa xanh là NaOH, không đổi màu là NaCl.'
+          }
+        ]
+      },
+      {
+        id: 2,
+        name: 'Đỉnh Núi Lửa Oxide',
+        sub: 'Bài 10: Phân loại Oxide, tính chất & Vận dụng cao',
+        pos: [565, 360],
+        item: '🔥',
+        itemName: 'Ngọn lửa Vôi sống',
+        badge: 'Chinh Phục Đỉnh Oxide',
+        questions: [
+          {
+            type: 'mcq', level: 'Nhận biết',
+            prompt: 'Oxide nào dưới đây thuộc loại oxide lưỡng tính (phản ứng được với cả acid và kiềm)?',
+            options: ['CaO', 'CO₂', 'Al₂O₃', 'CO'],
+            answer: 2,
+            hint: 'Các oxide lưỡng tính phổ biến trong chương trình KHTN 8 là Al₂O₃ và ZnO.',
+            explain: 'Al₂O₃ là oxide lưỡng tính; CaO là oxide base; CO₂ là oxide acid; CO là oxide trung tính.'
+          },
+          {
+            type: 'drag', level: 'Thông hiểu',
+            prompt: 'Phân loại 4 oxide sau vào đúng 4 nhóm dựa theo tính chất hóa học của chúng:',
+            zones: ['Oxide base', 'Oxide acid', 'Oxide lưỡng tính', 'Oxide trung tính'],
+            items: [
+              { text: 'CuO', zone: 0 },
+              { text: 'SO₂', zone: 1 },
+              { text: 'ZnO', zone: 2 },
+              { text: 'CO', zone: 3 }
+            ],
+            hint: 'Cu là kim loại tạo oxide base; S là phi kim tạo oxide acid; ZnO lưỡng tính; CO không tạo muối.',
+            explain: 'CuO (oxide base), SO₂ (oxide acid), ZnO (oxide lưỡng tính), CO (oxide trung tính).'
+          },
+          {
+            type: 'tf', level: 'Thông hiểu',
+            prompt: 'Đánh giá Đúng/Sai về tính chất hóa học của oxide:',
+            statements: [
+              { text: 'Oxide base tác dụng với dung dịch acid tạo thành muối và nước.', ans: true },
+              { text: 'Khí CO tác dụng với dung dịch NaOH tạo muối Na₂CO₃ và nước.', ans: false },
+              { text: 'Đốt dây magnesium trong khí oxygen thu được oxide base MgO.', ans: true },
+              { text: 'P₂O₅ tác dụng với nước tạo dung dịch làm quỳ tím hóa xanh.', ans: false }
+            ],
+            hint: 'CO là oxide trung tính (không phản ứng kiềm); P₂O₅ là oxide acid.',
+            explain: 'CO không tác dụng với dung dịch kiềm; P₂O₅ + H₂O tạo H₃PO₄ làm quỳ tím hóa đỏ.'
+          },
+          {
+            type: 'fill', level: 'Vận dụng',
+            prompt: 'Dẫn khí CO₂ vào nước vôi trong dư Ca(OH)₂ thu được kết tủa trắng. Nhập công thức hóa học của chất kết tủa trắng này:',
+            answers: ['caco3', 'caco₃'],
+            displayAnswer: 'CaCO₃',
+            hint: 'Thành phần chính của đá vôi: CaCO...',
+            explain: 'CO₂ + Ca(OH)₂ → CaCO₃↓ (trắng) + H₂O.'
+          },
+          {
+            type: 'match', level: 'Thông hiểu',
+            prompt: 'Ghép mỗi phản ứng của oxide bên trái với sản phẩm đúng bên phải:',
+            pairs: [
+              { left: 'CuO + 2HCl →', right: 'CuCl₂ + H₂O' },
+              { left: 'CO₂ + 2NaOH →', right: 'Na₂CO₃ + H₂O' },
+              { left: '4Al + 3O₂ →', right: '2Al₂O₃' },
+              { left: 'S + O₂ →', right: 'SO₂' }
+            ],
+            hint: 'Oxide base + acid → muối + nước; oxide acid + kiềm → muối + nước.',
+            explain: 'Các phương trình minh họa điều chế và tính chất hóa học cơ bản của oxide.'
+          },
+          {
+            type: 'case', level: 'Vận dụng cao',
+            prompt: 'Tình huống (Tự luận VDC): Vôi sống (CaO) dùng khử chua đất, nhưng để lâu ngoài không khí ẩm sẽ bị mất tác dụng. Hơn nữa, để trung hòa hết lượng nước thải chứa 7,3 gam HCl (M_HCl = 36,5; M_CaO = 56), cần tối thiểu bao nhiêu gam CaO?',
+            options: [
+              'Vì CaO bay hơi hết; cần 11,2 gam CaO.',
+              'Vì CaO hút ẩm và phản ứng với CO₂ tạo CaCO₃; cần 5,6 gam CaO.',
+              'Vì CaO bị oxy hóa thành CaO₂; cần 2,8 gam CaO.',
+              'Vì CaO hút ẩm và phản ứng với CO₂ tạo CaCO₃; cần 11,2 gam CaO.'
+            ],
+            answer: 1,
+            hint: 'n(HCl) = 7,3 / 36,5 = 0,2 mol. Theo PTHH: CaO + 2HCl → CaCl₂ + H₂O, suy ra n(CaO) = 0,1 mol.',
+            explain: 'Trong không khí ẩm: CaO + H₂O → Ca(OH)₂, rồi Ca(OH)₂ + CO₂ → CaCO₃ (mất tính kiềm). Theo PTHH: n(CaO) = 0,2 / 2 = 0,1 mol ⇒ m(CaO) = 0,1 × 56 = 5,6 g.'
+          }
+        ]
+      },
+      {
+        id: 3,
+        name: 'Đảo Ngọc Muối Khoáng',
+        sub: 'Bài 11: Muối, Tính tan & Phản ứng trao đổi',
+        pos: [780, 155],
+        item: '💎',
+        itemName: 'Tinh thể Kết tủa',
+        badge: 'Thuyền Trưởng Đảo Muối',
+        questions: [
+          {
+            type: 'mcq', level: 'Nhận biết',
+            prompt: 'Tra bảng tính tan, cặp muối nào sau đây ĐỀU KHÔNG TAN trong nước?',
+            options: ['NaCl, KNO₃', 'BaSO₄, AgCl', 'CuSO₄, CaCl₂', 'Na₂CO₃, BaCl₂'],
+            answer: 1,
+            hint: 'Tất cả muối của Na⁺, K⁺ và NO₃⁻ đều tan. BaSO₄ và AgCl nổi tiếng không tan kể cả trong acid.',
+            explain: 'BaSO₄ và AgCl đều là muối kết tủa trắng không tan trong nước.'
+          },
+          {
+            type: 'tf', level: 'Thông hiểu',
+            prompt: 'Đánh giá Đúng/Sai về điều kiện xảy ra phản ứng của muối:',
+            statements: [
+              { text: 'Trộn dung dịch BaCl₂ và Na₂SO₄ xảy ra phản ứng vì tạo kết tủa trắng BaSO₄.', ans: true },
+              { text: 'Trộn dung dịch NaCl và KNO₃ xảy ra phản ứng trao đổi ở nhiệt độ thường.', ans: false },
+              { text: 'Nhúng đinh sắt (Fe) vào dung dịch CuSO₄ thấy lớp kim loại màu đỏ bám trên đinh sắt.', ans: true },
+              { text: 'Đá vôi (CaCO₃) tác dụng với dung dịch HCl giải phóng khí CO₂.', ans: true }
+            ],
+            hint: 'Phản ứng trao đổi chỉ xảy ra khi tạo thành kết tủa, chất khí hoặc nước.',
+            explain: 'NaCl + KNO₃ không tạo kết tủa, khí hay nước nên không phản ứng. Fe đẩy Cu ra khỏi CuSO₄ tạo Cu màu đỏ.'
+          },
+          {
+            type: 'drag', level: 'Nhận biết',
+            prompt: 'Kéo thả các muối thông dụng sau vào đúng nhóm Muối tan hoặc Muối không tan:',
+            zones: ['Muối tan trong nước', 'Muối không tan trong nước'],
+            items: [
+              { text: 'KNO₃', zone: 0 },
+              { text: 'Na₂SO₄', zone: 0 },
+              { text: 'AgCl', zone: 1 },
+              { text: 'CaCO₃', zone: 1 }
+            ],
+            hint: 'Muối chứa K⁺, Na⁺ hoặc NO₃⁻ luôn tan.',
+            explain: 'KNO₃ và Na₂SO₄ tan tốt; AgCl và CaCO₃ là các muối không tan.'
+          },
+          {
+            type: 'fill', level: 'Thông hiểu',
+            prompt: 'Nhỏ dung dịch AgNO₃ vào dung dịch NaCl thấy xuất hiện kết tủa trắng. Nhập công thức hóa học của kết tủa đó:',
+            answers: ['agcl'],
+            displayAnswer: 'AgCl',
+            hint: 'Phản ứng: AgNO₃ + NaCl → NaNO₃ + _____↓',
+            explain: 'Kết tủa trắng không tan là bạc chloride (AgCl).'
+          },
+          {
+            type: 'match', level: 'Vận dụng',
+            prompt: 'Ghép cặp dung dịch muối mất nhãn với thuốc thử thích hợp nhất để phân biệt chúng:',
+            pairs: [
+              { left: 'Phân biệt Na₂SO₄ và NaCl', right: 'Dung dịch BaCl₂ (tạo kết tủa trắng BaSO₄)' },
+              { left: 'Phân biệt Na₂CO₃ và Na₂SO₄', right: 'Dung dịch HCl (sủi bọt khí CO₂)' },
+              { left: 'Phân biệt CuSO₄ và FeCl₃', right: 'Dung dịch NaOH (tủa xanh lơ vs nâu đỏ)' },
+              { left: 'Phân biệt AgNO₃ và KNO₃', right: 'Dung dịch NaCl (tạo kết tủa trắng AgCl)' }
+            ],
+            hint: 'Gốc SO₄²⁻ nhận bằng Ba²⁺; gốc CO₃²⁻ nhận bằng H⁺ (sủi bọt); ion Cu²⁺/Fe³⁺ nhận bằng OH⁻.',
+            explain: 'Chọn thuốc thử tạo dấu hiệu đặc trưng (kết tủa màu, sủi khí) cho một trong hai mẫu.'
+          },
+          {
+            type: 'case', level: 'Vận dụng',
+            prompt: 'Tình huống (Tự luận VD): Cho đinh sắt (dư) vào 200 mL dung dịch CuSO₄ 1M. Sau phản ứng hoàn toàn: Fe + CuSO₄ → FeSO₄ + Cu, khối lượng kim loại đồng (M_Cu = 64) bám lên đinh sắt thu được là bao nhiêu gam?',
+            options: ['6,4 gam', '12,8 gam', '25,6 gam', '3,2 gam'],
+            answer: 1,
+            hint: 'Đổi 200 mL = 0,2 L. Tính số mol n(CuSO₄) = C_M × V, rồi nhân với M_Cu = 64.',
+            explain: 'n(CuSO₄) = 1 × 0,2 = 0,2 mol ⇒ n(Cu) = 0,2 mol ⇒ m(Cu) = 0,2 × 64 = 12,8 gam.'
+          }
+        ]
+      },
+      {
+        id: 4,
+        name: 'Cánh Đồng Dinh Dưỡng',
+        sub: 'Bài 12: Phân bón hóa học & Môi trường',
+        pos: [975, 372],
+        item: '🌱',
+        itemName: 'Hạt giống NPK',
+        badge: 'Kĩ Sư Nông Nghiệp Xanh',
+        questions: [
+          {
+            type: 'mcq', level: 'Nhận biết',
+            prompt: 'Ba nguyên tố dinh dưỡng ĐA LƯỢNG chính cần thiết nhất cho cây trồng gồm:',
+            options: ['Ca, Mg, S', 'Fe, Zn, B', 'N, P, K', 'C, H, O'],
+            answer: 2,
+            hint: 'Đây là 3 chữ cái xuất hiện trên tên loại phân bón hỗn hợp quen thuộc nhất.',
+            explain: 'Nitrogen (N), Phosphorus (P) và Potassium (K) là 3 nguyên tố dinh dưỡng đa lượng chính.'
+          },
+          {
+            type: 'tf', level: 'Nhận biết & Thông hiểu',
+            prompt: 'Đánh giá Đúng/Sai về vai trò và tác động của phân bón hóa học:',
+            statements: [
+              { text: 'Phân đạm cung cấp nguyên tố N giúp cây phát triển thân, cành, lá.', ans: true },
+              { text: 'Phân kali giúp cây tăng sức chống chịu sâu bệnh, chống rét và tạo đường, tinh bột.', ans: true },
+              { text: 'Phân urê có công thức hóa học là KCl.', ans: false },
+              { text: 'Bón càng nhiều phân hóa học thì đất càng tốt, không bao giờ gây ô nhiễm nước.', ans: false }
+            ],
+            hint: 'KCl là phân kali; lạm dụng phân bón hóa học gây chua đất và phú dưỡng nguồn nước.',
+            explain: 'Urê là CO(NH₂)₂ (phân đạm). Lạm dụng phân bón làm thoái hóa đất, ô nhiễm nguồn nước và ảnh hưởng sức khỏe.'
+          },
+          {
+            type: 'drag', level: 'Nhận biết',
+            prompt: 'Kéo thả mỗi loại phân bón thông dụng vào nhóm phân loại chính xác:',
+            zones: ['Phân đạm (N)', 'Phân lân (P)', 'Phân kali (K)', 'Phân hỗn hợp / phức hợp'],
+            items: [
+              { text: 'Urê: CO(NH₂)₂', zone: 0 },
+              { text: 'Supe lân: Ca(H₂PO₄)₂', zone: 1 },
+              { text: 'Kali chloride: KCl', zone: 2 },
+              { text: 'Phân NPK', zone: 3 }
+            ],
+            hint: 'Xem nguyên tố dinh dưỡng N, P hay K có trong công thức của phân.',
+            explain: 'CO(NH₂)₂ chứa N; Ca(H₂PO₄)₂ chứa P; KCl chứa K; NPK cung cấp đồng thời cả 3 nguyên tố.'
+          },
+          {
+            type: 'fill', level: 'Nhận biết',
+            prompt: 'Nhập công thức hóa học của loại phân đạm có tên gọi Ammonium nitrate:',
+            answers: ['nh4no3', 'nh₄no₃'],
+            displayAnswer: 'NH₄NO₃',
+            hint: 'Gồm gốc ammonium (NH₄) và gốc nitrate (NO₃).',
+            explain: 'Ammonium nitrate có công thức hóa học là NH₄NO₃.'
+          },
+          {
+            type: 'match', level: 'Thông hiểu',
+            prompt: 'Ghép nhóm phân bón/nguyên tố với công thức hoặc vai trò tương ứng:',
+            pairs: [
+              { left: 'NH₄NO₃, (NH₄)₂SO₄', right: 'Các loại phân đạm cung cấp N' },
+              { left: 'Ca(H₂PO₄)₂', right: 'Phân lân kích thích bộ rễ phát triển' },
+              { left: 'K₂SO₄', right: 'Phân kali giúp cây cứng cáp, tạo củ quả' },
+              { left: 'Fe, Zn, B, Mn, Cu', right: 'Các nguyên tố dinh dưỡng vi lượng' }
+            ],
+            hint: 'Đọc kĩ tên nguyên tố chính trong công thức để nối.',
+            explain: 'Phân đạm chứa N, lân chứa P, kali chứa K, còn Fe, Zn, B, Mn, Cu là nguyên tố vi lượng.'
+          },
+          {
+            type: 'case', level: 'Thông hiểu',
+            prompt: 'Tình huống: Ruộng lúa giai đoạn bén rễ đẻ nhánh đang thiếu đạm và lân, cạnh ruộng lại có ao nuôi cá dễ bị tảo nở hoa nếu phân bị rửa trôi. Biện pháp nào hợp lí nhất?',
+            options: [
+              'Bón thật nhiều phân đạm ngay trước cơn mưa to cho phân nhanh tan.',
+              'Bón đúng liều lượng đạm và lân vào thời điểm thích hợp, không bón trước khi mưa lớn, kết hợp phân hữu cơ.',
+              'Chỉ bón phân kali với lượng gấp đôi khuyến cáo.',
+              'Thay toàn bộ phân bón bằng vôi sống CaO.'
+            ],
+            answer: 1,
+            hint: 'Phân bón theo nguyên tắc 4 đúng để vừa hiệu quả cho cây vừa bảo vệ môi trường nước.',
+            explain: 'Bón đúng loại, đúng liều, đúng lúc, tránh rửa trôi trước mưa giúp giảm ô nhiễm nguồn nước và hiện tượng phú dưỡng ao hồ.'
+          }
+        ]
+      },
+      {
+        id: 5,
+        name: 'Pháo Đài Mật Độ & Áp Lực',
+        sub: 'Bài 13–14–15: Khối lượng riêng & Áp suất trên bề mặt',
+        pos: [1135, 178],
+        item: '🧭',
+        itemName: 'Áp kế Hoàng gia',
+        badge: 'Bậc Thầy Áp Suất',
+        questions: [
+          {
+            type: 'mcq', level: 'Nhận biết',
+            prompt: 'Đơn vị chuẩn của khối lượng riêng và áp suất trong hệ đo lường SI lần lượt là:',
+            options: [
+              'g/cm³ và N',
+              'kg/m³ và N/m² (hay Pascal - Pa)',
+              'kg và N/m',
+              'g/mL và kg/m²'
+            ],
+            answer: 1,
+            hint: 'Khối lượng riêng tính bằng kg trên m³; áp suất tính bằng lực (N) trên diện tích (m²).',
+            explain: 'Trong hệ SI, đơn vị khối lượng riêng là kg/m³ và đơn vị áp suất là N/m² (Pascal, kí hiệu Pa).'
+          },
+          {
+            type: 'tf', level: 'Thông hiểu',
+            prompt: 'Đánh giá Đúng/Sai về khối lượng riêng và áp suất trên một bề mặt:',
+            statements: [
+              { text: 'Công thức tính khối lượng riêng của một chất là D = m / V.', ans: true },
+              { text: 'Một chất có khối lượng riêng 2,7 g/cm³ thì bằng 270 kg/m³.', ans: false },
+              { text: 'Công thức tính áp suất trên bề mặt là p = F / S (với F là áp lực, S là diện tích bị ép).', ans: true },
+              { text: 'Làm bản xích xe tăng thật rộng nhằm tăng áp suất lên mặt đất để xe không bị lún.', ans: false }
+            ],
+            hint: '1 g/cm³ = 1000 kg/m³. Tăng diện tích tiếp xúc S sẽ làm GIẢM áp suất p.',
+            explain: '2,7 g/cm³ = 2700 kg/m³. Bản xích xe tăng rộng giúp tăng S để giảm áp suất lên đất mềm.'
+          },
+          {
+            type: 'drag', level: 'Thông hiểu',
+            prompt: 'Kéo thả mỗi việc làm thực tế vào mục đích điều chỉnh áp suất tương ứng:',
+            zones: ['Tăng áp suất (giảm S)', 'Giảm áp suất (tăng S)'],
+            items: [
+              { text: 'Mài thật sắc lưỡi dao, mũi kéo', zone: 0 },
+              { text: 'Làm đầu đinh thật nhọn', zone: 0 },
+              { text: 'Đặt ray tàu hỏa trên các tà vẹt rộng', zone: 1 },
+              { text: 'Làm quai đeo ba lô to bản', zone: 1 }
+            ],
+            hint: 'Từ công thức p = F/S: diện tích S càng nhỏ thì áp suất càng lớn và ngược lại.',
+            explain: 'Dao sắc, đầu đinh nhọn giảm S để tăng áp suất cắt/xuyên; tà vẹt, quai ba lô tăng S để giảm áp suất.'
+          },
+          {
+            type: 'fill', level: 'Vận dụng',
+            prompt: 'Thực hành đo khối lượng riêng: Cân một viên sỏi được m = 54 g. Thả chìm vào bình chia độ chứa sẵn 100 mL nước thì mực nước dâng lên 120 mL. Khối lượng riêng của viên sỏi bằng bao nhiêu g/cm³? (Chỉ nhập số)',
+            answers: ['2.7', '2,7'],
+            displayAnswer: '2,7',
+            hint: 'Thể tích viên sỏi V = 120 - 100 = 20 mL = 20 cm³. Sau đó tính D = m / V.',
+            explain: 'V = 120 - 100 = 20 cm³ ⇒ D = 54 / 20 = 2,7 g/cm³.'
+          },
+          {
+            type: 'match', level: 'Nhận biết & Thông hiểu',
+            prompt: 'Ghép đại lượng hoặc dụng cụ bên trái với ý nghĩa tương ứng bên phải:',
+            pairs: [
+              { left: 'Bình chia độ', right: 'Đo thể tích chất lỏng hoặc vật rắn không thấm nước' },
+              { left: 'Cân điện tử / Cân đồng hồ', right: 'Đo khối lượng của vật' },
+              { left: 'Áp lực (F)', right: 'Lực ép có phương vuông góc với mặt bị ép' },
+              { left: '1 Pascal (Pa)', right: 'Áp suất do áp lực 1 N tác dụng trên diện tích 1 m²' }
+            ],
+            hint: 'Phân biệt công dụng của cân và bình chia độ trong Bài 14; khái niệm áp lực trong Bài 15.',
+            explain: 'Cân đo khối lượng m, bình chia độ đo thể tích V; áp lực là lực ép vuông góc mặt bị ép.'
+          },
+          {
+            type: 'case', level: 'Vận dụng',
+            prompt: 'Tình huống (Tự luận VD): Một thùng hàng có trọng lượng P = 600 N đặt trên sàn nhà nằm ngang với diện tích mặt tiếp xúc S = 400 cm². Áp suất do thùng hàng tác dụng lên mặt sàn bằng bao nhiêu Pascal (Pa)?',
+            options: ['1,5 Pa', '150 Pa', '15000 Pa', '240000 Pa'],
+            answer: 2,
+            hint: 'Phải đổi 400 cm² = 0,04 m² trước khi áp dụng p = F / S!',
+            explain: 'Đổi S = 400 cm² = 0,04 m²; F = P = 600 N ⇒ p = 600 / 0,04 = 15000 Pa.'
+          }
+        ]
+      }
+    ];
+
+    /* Câu hỏi luyện tập bổ sung khi học sinh làm sai và chọn "Luyện câu tương tự" */
+    const REMEDIAL_BANK = {
+      0: {
+        type: 'mcq', level: 'Luyện tập củng cố · Bài 7',
+        prompt: 'Khi nấu canh trong nồi áp suất, thức ăn chín nhanh hơn hẳn so với nồi thường chủ yếu nhờ yếu tố nào tác động đến tốc độ phản ứng?',
+        options: ['Diện tích tiếp xúc tăng', 'Nhiệt độ nước sôi trong nồi cao hơn 100°C', 'Có thêm chất xúc tác', 'Nồng độ nước giảm đi'],
+        answer: 1,
+        hint: 'Nồi áp suất giữ hơi kín làm áp suất tăng, kéo theo nhiệt độ sôi của nước tăng.',
+        explain: 'Nhiệt độ cao hơn giúp các phản ứng làm chín thức ăn xảy ra với tốc độ nhanh hơn.'
+      },
+      1: {
+        type: 'mcq', level: 'Luyện tập củng cố · Bài 8–9',
+        prompt: 'Dung dịch X có giá trị pH = 11. Khi nhỏ vài giọt dung dịch phenolphthalein không màu vào dung dịch X, hiện tượng quan sát được là:',
+        options: ['Không đổi màu', 'Chuyển sang màu đỏ gạch', 'Chuyển sang màu hồng', 'Sủi bọt khí'],
+        answer: 2,
+        hint: 'pH = 11 > 7 nên dung dịch X là môi trường kiềm (base).',
+        explain: 'Dung dịch kiềm (pH > 7) làm phenolphthalein không màu chuyển sang màu hồng.'
+      },
+      2: {
+        type: 'mcq', level: 'Luyện tập củng cố · Bài 10',
+        prompt: 'Oxide nào dưới đây tác dụng được với dung dịch HCl tạo thành muối và nước, nhưng KHÔNG tác dụng với dung dịch NaOH ở điều kiện thường?',
+        options: ['CO₂', 'Fe₂O₃', 'Al₂O₃', 'CO'],
+        answer: 1,
+        hint: 'Chỉ tác dụng với acid (không tác dụng với kiềm) là đặc trưng của oxide base.',
+        explain: 'Fe₂O₃ là oxide base nên tác dụng với HCl tạo FeCl₃ + H₂O; CO₂ là oxide acid; Al₂O₃ lưỡng tính; CO trung tính.'
+      },
+      3: {
+        type: 'mcq', level: 'Luyện tập củng cố · Bài 11',
+        prompt: 'Cặp dung dịch nào sau đây khi trộn vào nhau KHÔNG xảy ra phản ứng hóa học?',
+        options: ['BaCl₂ và K₂SO₄', 'Na₂CO₃ và HCl', 'KNO₃ và Na₂SO₄', 'AgNO₃ và NaCl'],
+        answer: 2,
+        hint: 'Kiểm tra xem có tạo thành kết tủa, chất khí hoặc nước hay không.',
+        explain: 'KNO₃ và Na₂SO₄ nếu trao đổi tạo NaNO₃ và K₂SO₄ đều tan, không có kết tủa/khí/nước nên không phản ứng.'
+      },
+      4: {
+        type: 'mcq', level: 'Luyện tập củng cố · Bài 12',
+        prompt: 'Một cây trồng có biểu hiện còi cọc, thân lá vàng úa kém phát triển. Loại phân bón chính cần bổ sung kịp thời để thúc đẩy sinh trưởng thân, lá là:',
+        options: ['Phân đạm (cung cấp N)', 'Phân kali (cung cấp K)', 'Vôi bột CaCO₃', 'Phân vi lượng Bo'],
+        answer: 0,
+        hint: 'Nguyên tố nào quyết định sự phát triển mạnh của thân, cành, lá xanh tốt?',
+        explain: 'Phân đạm (N) giúp cây phát triển thân, lá xanh tốt và tăng năng suất chất xanh.'
+      },
+      5: {
+        type: 'mcq', level: 'Luyện tập củng cố · Bài 13–15',
+        prompt: 'Để giảm áp suất tác dụng lên nền đất mềm khi người công nhân đi qua bãi bùn lầy, biện pháp hợp lí nhất là:',
+        options: ['Mang giày gót nhọn', 'Đặt tấm ván rộng lên mặt bùn rồi đi trên ván', 'Đeo thêm ba lô thật nặng', 'Nhảy lò cò bằng một chân'],
+        answer: 1,
+        hint: 'Muốn giảm áp suất p = F / S khi F không đổi thì cần tăng diện tích bị ép S.',
+        explain: 'Tấm ván rộng làm tăng diện tích tiếp xúc S nên áp suất tác dụng lên bùn giảm mạnh, tránh bị lún.'
+      }
+    };
+
+    /* ======================== TRẠNG THÁI GAME ======================== */
+    const state = {
+      teacherMode: false,
+      avatar: '🧑‍🔬',
+      score: 0,
+      streak: 0,
+      unlockedUpTo: 0, // 0..5
+      completedRegions: [], // array of region id
+      mistakes: [], // { regionId, qIdx, prompt, explain }
+      teams: [
+        { name: 'Đội 1', score: 0 },
+        { name: 'Đội 2', score: 0 },
+        { name: 'Đội 3', score: 0 },
+        { name: 'Đội 4', score: 0 }
+      ],
+      activeTeam: 0,
+      // Challenge runtime
+      currRegion: 0,
+      currQ: 0,
+      qStatus: [], // 'pending' | 'ok' | 'err'
+      isRemedial: false,
+      remedialQ: null,
+      answeredCurrent: false,
+      // Interactive temp selections
+      mcqChoice: null,
+      tfChoices: {},
+      dragPicked: null,
+      dragAssign: {}, // itemIndex -> zoneIndex
+      matchLeftPicked: null,
+      matchPairs: {}, // leftIdx -> rightIdx
+      // Timer
+      timerDuration: 30,
+      timerLeft: 30,
+      timerHandle: null
+    };
+
+    /* ======================== KHỞI TẠO & LƯU TRỮ ======================== */
+    function saveState() {
+      if (state.teacherMode) return;
+      localStorage.setItem('khtn8_treasure_v1', JSON.stringify({
+        avatar: state.avatar,
+        score: state.score,
+        streak: state.streak,
+        unlockedUpTo: state.unlockedUpTo,
+        completedRegions: state.completedRegions,
+        mistakes: state.mistakes
+      }));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('khtn8_treasure_v1');
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.avatar) state.avatar = d.avatar;
+        if (typeof d.score === 'number') state.score = d.score;
+        if (typeof d.streak === 'number') state.streak = d.streak;
+        if (typeof d.unlockedUpTo === 'number') state.unlockedUpTo = d.unlockedUpTo;
+        if (Array.isArray(d.completedRegions)) state.completedRegions = d.completedRegions;
+        if (Array.isArray(d.mistakes)) state.mistakes = d.mistakes;
+      } catch (e) {}
+    }
+
+    function pickAvatar(emoji, el) {
+      AudioSys.click();
+      state.avatar = emoji;
+      document.querySelectorAll('.char-opt').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('avatar-emoji').textContent = emoji;
+    }
+
+    function startGame(isTeacher) {
+      AudioSys.unlock();
+      state.teacherMode = isTeacher;
+      document.getElementById('welcome-overlay').classList.remove('show');
+      applyTeacherUI();
+      renderMap();
+      updateHUD();
+    }
+
+    function toggleTeacherMode() {
+      AudioSys.click();
+      state.teacherMode = !state.teacherMode;
+      applyTeacherUI();
+      renderMap();
+    }
+
+    function applyTeacherUI() {
+      const btn = document.getElementById('btn-mode');
+      const bar = document.getElementById('teacher-bar');
+      const chControls = document.getElementById('teacher-controls');
+      const timerPill = document.getElementById('timer-pill');
+
+      if (state.teacherMode) {
+        btn.textContent = '👩‍🏫 Giáo viên';
+        btn.classList.add('teacher-on');
+        bar.classList.add('show');
+        chControls.style.display = 'flex';
+        timerPill.classList.add('show');
+        renderTeams();
+      } else {
+        btn.textContent = '🧑 Cá nhân';
+        btn.classList.remove('teacher-on');
+        bar.classList.remove('show');
+        chControls.style.display = 'none';
+        timerPill.classList.remove('show');
+        stopTimer();
+      }
+    }
+
+    function renderTeams() {
+      const wrap = document.getElementById('teams-container');
+      wrap.innerHTML = '';
+      state.teams.forEach((t, idx) => {
+        const div = document.createElement('div');
+        div.className = 'team-card' + (state.activeTeam === idx ? ' selected' : '');
+        div.onclick = () => { state.activeTeam = idx; renderTeams(); AudioSys.click(); };
+        div.innerHTML = `
+          <span>${t.name}: <b style="color:var(--gold)">${t.score}</b></span>
+          <button class="team-score-btn" onclick="event.stopPropagation(); modTeam(${idx}, 10)">+</button>
+          <button class="team-score-btn" onclick="event.stopPropagation(); modTeam(${idx}, -5)">-</button>
+        `;
+        wrap.appendChild(div);
+      });
+    }
+
+    function modTeam(idx, delta) {
+      state.teams[idx].score = Math.max(0, state.teams[idx].score + delta);
+      AudioSys.click();
+      renderTeams();
+    }
+
+    function unlockAllPrompt() {
+      state.unlockedUpTo = 5;
+      AudioSys.unlock();
+      renderMap();
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-score').textContent = state.score;
+      document.getElementById('hud-streak').textContent = state.streak;
+      document.getElementById('hud-items').textContent = state.completedRegions.length;
+      document.getElementById('hud-mistakes').textContent = state.mistakes.length;
+      document.getElementById('avatar-emoji').textContent = state.avatar;
+
+      REGIONS.forEach((r, i) => {
+        const slot = document.getElementById(`inv-${i}`);
+        if (state.completedRegions.includes(i)) {
+          slot.classList.add('collected');
+          slot.textContent = r.item;
+        } else {
+          slot.classList.remove('collected');
+          slot.textContent = '🔒';
+        }
+      });
+    }
+
+    function renderMap() {
+      let latestPos = REGIONS[0].pos;
+      REGIONS.forEach((r, idx) => {
+        const node = document.getElementById(`node-${idx}`);
+        const st = document.getElementById(`status-${idx}`);
+        const isDone = state.completedRegions.includes(idx);
+        const isUnlocked = state.teacherMode || idx <= state.unlockedUpTo;
+
+        node.classList.toggle('locked', !isUnlocked);
+        if (isDone) {
+          st.textContent = '✔ Đã chinh phục';
+          st.setAttribute('fill', '#4ade80');
+          latestPos = r.pos;
+        } else if (isUnlocked) {
+          st.textContent = '⭐ Sẵn sàng khám phá';
+          st.setAttribute('fill', '#fde047');
+          latestPos = r.pos;
+        } else {
+          st.textContent = '🔒 Chưa mở khóa';
+          st.setAttribute('fill', '#cbd5e1');
+        }
+      });
+
+      const avatar = document.getElementById('player-avatar');
+      avatar.setAttribute('transform', `translate(${latestPos[0]}, ${latestPos[1]})`);
+
+      const chest = document.getElementById('final-chest');
+      if (state.completedRegions.length === REGIONS.length || state.teacherMode) {
+        chest.classList.remove('locked');
+      } else {
+        chest.classList.add('locked');
+      }
+      updateHUD();
+    }
+
+    /* ======================== VÀO VÙNG ĐẤT & HIỂN THỊ THỬ THÁCH ======================== */
+    function enterRegion(regionIdx) {
+      const unlocked = state.teacherMode || regionIdx <= state.unlockedUpTo;
+      if (!unlocked) {
+        AudioSys.wrong();
+        alert(`Bạn cần hoàn thành Vùng ${regionIdx} để mở khóa "${REGIONS[regionIdx].name}"!`);
+        return;
+      }
+      AudioSys.click();
+      state.currRegion = regionIdx;
+      state.currQ = 0;
+      state.isRemedial = false;
+      state.qStatus = REGIONS[regionIdx].questions.map(() => 'pending');
+
+      document.getElementById('challenge-screen').classList.add('show');
+      loadQuestion();
+    }
+
+    function exitChallenge() {
+      AudioSys.click();
+      stopTimer();
+      document.getElementById('challenge-screen').classList.remove('show');
+      renderMap();
+    }
+
+    function getActiveQuestion() {
+      return state.isRemedial
+        ? state.remedialQ
+        : REGIONS[state.currRegion].questions[state.currQ];
+    }
+
+    function loadQuestion() {
+      const reg = REGIONS[state.currRegion];
+      const q = getActiveQuestion();
+      state.answeredCurrent = false;
+      state.mcqChoice = null;
+      state.tfChoices = {};
+      state.dragPicked = null;
+      state.dragAssign = {};
+      state.matchLeftPicked = null;
+      state.matchPairs = {};
+
+      document.getElementById('ch-region-title').textContent = `${reg.item} Vùng ${reg.id + 1}: ${reg.name}`;
+      document.getElementById('ch-region-sub').textContent = state.isRemedial
+        ? '🎯 Chế độ luyện tập củng cố kiến thức'
+        : reg.sub;
+
+      // Thanh bước
+      const stepsEl = document.getElementById('progress-steps');
+      stepsEl.innerHTML = '';
+      reg.questions.forEach((_, idx) => {
+        const dot = document.createElement('div');
+        dot.className = 'step-dot';
+        if (state.qStatus[idx] === 'ok') dot.classList.add('done');
+        else if (state.qStatus[idx] === 'err') dot.classList.add('wrong-dot');
+        if (!state.isRemedial && idx === state.currQ) dot.classList.add('current');
+        stepsEl.appendChild(dot);
+      });
+
+      const typeNames = {
+        mcq: 'Trắc nghiệm 4 lựa chọn',
+        tf: 'Đúng / Sai (4 ý)',
+        drag: 'Kéo thả phân loại',
+        fill: 'Điền khuyết',
+        match: 'Ghép nối cặp',
+        case: 'Giải quyết tình huống'
+      };
+      document.getElementById('q-type-badge').textContent = typeNames[q.type] || 'Thử thách';
+      document.getElementById('q-level-badge').textContent = q.level;
+      document.getElementById('q-prompt').textContent = q.prompt;
+
+      const hintBox = document.getElementById('hint-box');
+      hintBox.classList.remove('show');
+      hintBox.textContent = '💡 Gợi ý: ' + q.hint;
+
+      const fb = document.getElementById('feedback-box');
+      fb.className = 'feedback-box';
+      document.getElementById('feedback-actions').innerHTML = '';
+      document.getElementById('btn-submit').style.display = 'inline-block';
+      document.getElementById('btn-next').style.display = 'none';
+
+      renderInteractive(q);
+
+      if (state.teacherMode) {
+        state.timerLeft = state.timerDuration;
+        document.getElementById('timer-val').textContent = state.timerLeft;
+        stopTimer();
+      }
+    }
+
+    function renderInteractive(q) {
+      const container = document.getElementById('q-interactive');
+      container.innerHTML = '';
+
+      if (q.type === 'mcq' || q.type === 'case') {
+        const grid = document.createElement('div');
+        grid.className = 'options-grid';
+        const keys = ['A', 'B', 'C', 'D'];
+        q.options.forEach((opt, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'opt-btn';
+          btn.id = `opt-${idx}`;
+          btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span>${opt}</span>`;
+          btn.onclick = () => {
+            if (state.answeredCurrent) return;
+            AudioSys.click();
+            state.mcqChoice = idx;
+            grid.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+          };
+          grid.appendChild(btn);
+        });
+        container.appendChild(grid);
+      }
+
+      else if (q.type === 'tf') {
+        const list = document.createElement('div');
+        list.className = 'tf-list';
+        const letters = ['a', 'b', 'c', 'd'];
+        q.statements.forEach((st, idx) => {
+          const row = document.createElement('div');
+          row.className = 'tf-row';
+          row.id = `tf-row-${idx}`;
+          row.innerHTML = `
+            <div><b>${letters[idx]})</b> ${st.text}</div>
+            <div class="tf-choices">
+              <button class="tf-btn" id="tf-${idx}-t" onclick="pickTF(${idx}, true)">Đúng</button>
+              <button class="tf-btn" id="tf-${idx}-f" onclick="pickTF(${idx}, false)">Sai</button>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+        container.appendChild(list);
+      }
+
+      else if (q.type === 'fill') {
+        container.innerHTML = `
+          <div class="fill-wrap">
+            <div style="color:#94a3b8; font-size:0.9em;">Nhập đáp án chính xác vào ô dưới đây (không phân biệt chữ hoa/thường):</div>
+            <input id="fill-input" class="fill-input" type="text" placeholder="Nhập câu trả lời..." autocomplete="off" />
+          </div>
+        `;
+      }
+
+      else if (q.type === 'drag') {
+        const arena = document.createElement('div');
+        arena.className = 'drag-arena';
+
+        const pool = document.createElement('div');
+        pool.className = 'drag-pool';
+        pool.id = 'drag-pool';
+
+        // Xáo trộn nhẹ thứ tự thẻ hiển thị
+        const indices = q.items.map((_, i) => i).sort((a, b) => ((a * 7 + 3) % 5) - ((b * 7 + 3) % 5));
+        indices.forEach(idx => {
+          const chip = document.createElement('div');
+          chip.className = 'drag-chip';
+          chip.id = `chip-${idx}`;
+          chip.textContent = q.items[idx].text;
+          chip.draggable = true;
+          chip.ondragstart = (e) => {
+            if (state.answeredCurrent) return;
+            state.dragPicked = idx;
+            e.dataTransfer.setData('text/plain', idx);
+          };
+          chip.onclick = () => {
+            if (state.answeredCurrent) return;
+            AudioSys.click();
+            document.querySelectorAll('.drag-chip').forEach(c => c.classList.remove('picked'));
+            state.dragPicked = idx;
+            chip.classList.add('picked');
+          };
+          pool.appendChild(chip);
+        });
+
+        const zones = document.createElement('div');
+        zones.className = 'drop-zones';
+        q.zones.forEach((zName, zIdx) => {
+          const z = document.createElement('div');
+          z.className = 'drop-zone';
+          z.id = `zone-${zIdx}`;
+          z.innerHTML = `<div class="drop-zone-title">${zName}</div>`;
+          z.ondragover = (e) => { e.preventDefault(); z.classList.add('over'); };
+          z.ondragleave = () => z.classList.remove('over');
+          z.ondrop = (e) => {
+            e.preventDefault();
+            z.classList.remove('over');
+            const chipIdx = parseInt(e.dataTransfer.getData('text/plain'), 10);
+            placeChip(isNaN(chipIdx) ? state.dragPicked : chipIdx, zIdx);
+          };
+          z.onclick = () => {
+            if (state.dragPicked !== null) placeChip(state.dragPicked, zIdx);
+          };
+          zones.appendChild(z);
+        });
+
+        arena.appendChild(pool);
+        arena.appendChild(zones);
+        container.appendChild(arena);
+      }
+
+      else if (q.type === 'match') {
+        const grid = document.createElement('div');
+        grid.className = 'match-grid';
+        const leftCol = document.createElement('div');
+        leftCol.className = 'match-col';
+        const rightCol = document.createElement('div');
+        rightCol.className = 'match-col';
+
+        q.pairs.forEach((p, idx) => {
+          const lBtn = document.createElement('div');
+          lBtn.className = 'match-item';
+          lBtn.id = `ml-${idx}`;
+          lBtn.innerHTML = `<span><b>${idx + 1}.</b> ${p.left}</span><span id="ml-tag-${idx}"></span>`;
+          lBtn.onclick = () => {
+            if (state.answeredCurrent) return;
+            AudioSys.click();
+            leftCol.querySelectorAll('.match-item').forEach(el => el.classList.remove('selected'));
+            state.matchLeftPicked = idx;
+            lBtn.classList.add('selected');
+          };
+          leftCol.appendChild(lBtn);
+        });
+
+        // Đảo thứ tự cột phải cố định đẹp mắt
+        const rOrder = [2, 0, 3, 1].filter(i => i < q.pairs.length);
+        rOrder.forEach(rIdx => {
+          const rBtn = document.createElement('div');
+          rBtn.className = 'match-item';
+          rBtn.id = `mr-${rIdx}`;
+          rBtn.innerHTML = `<span>${q.pairs[rIdx].right}</span><span id="mr-tag-${rIdx}"></span>`;
+          rBtn.onclick = () => {
+            if (state.answeredCurrent || state.matchLeftPicked === null) return;
+            AudioSys.click();
+            const lIdx = state.matchLeftPicked;
+            // Xóa ghép cũ nếu right đã nối với left khác
+            Object.keys(state.matchPairs).forEach(k => {
+              if (state.matchPairs[k] === rIdx) delete state.matchPairs[k];
+            });
+            state.matchPairs[lIdx] = rIdx;
+            state.matchLeftPicked = null;
+            refreshMatchUI(q);
+          };
+          rightCol.appendChild(rBtn);
+        });
+
+        grid.appendChild(leftCol);
+        grid.appendChild(rightCol);
+        container.appendChild(grid);
+      }
+    }
+
+    function pickTF(idx, val) {
+      if (state.answeredCurrent) return;
+      AudioSys.click();
+      state.tfChoices[idx] = val;
+      const btnT = document.getElementById(`tf-${idx}-t`);
+      const btnF = document.getElementById(`tf-${idx}-f`);
+      btnT.className = 'tf-btn' + (val === true ? ' active-true' : '');
+      btnF.className = 'tf-btn' + (val === false ? ' active-false' : '');
+    }
+
+    function placeChip(chipIdx, zoneIdx) {
+      if (state.answeredCurrent || chipIdx === null || chipIdx === undefined) return;
+      AudioSys.click();
+      state.dragAssign[chipIdx] = zoneIdx;
+      const chip = document.getElementById(`chip-${chipIdx}`);
+      chip.classList.remove('picked');
+      document.getElementById(`zone-${zoneIdx}`).appendChild(chip);
+      state.dragPicked = null;
+    }
+
+    function refreshMatchUI(q) {
+      q.pairs.forEach((_, idx) => {
+        document.getElementById(`ml-${idx}`).classList.remove('selected', 'paired');
+        document.getElementById(`ml-tag-${idx}`).innerHTML = '';
+        document.getElementById(`mr-${idx}`).classList.remove('paired');
+        document.getElementById(`mr-tag-${idx}`).innerHTML = '';
+      });
+      Object.entries(state.matchPairs).forEach(([l, r]) => {
+        document.getElementById(`ml-${l}`).classList.add('paired');
+        document.getElementById(`mr-${r}`).classList.add('paired');
+        document.getElementById(`ml-tag-${l}`).innerHTML = `<span class="match-tag">→</span>`;
+        document.getElementById(`mr-tag-${r}`).innerHTML = `<span class="match-tag">${Number(l) + 1}</span>`;
+      });
+    }
+
+    function showHint() {
+      AudioSys.click();
+      document.getElementById('hint-box').classList.add('show');
+    }
+
+    /* ======================== CHẤM ĐIỂM, SỬA LỖI & LUYỆN LẠI ======================== */
+    function normalizeText(s) {
+      return (s || '')
+        .trim()
+        .toLowerCase()
+        .replace(/₂/g, '2')
+        .replace(/₃/g, '3')
+        .replace(/₄/g, '4')
+        .replace(/\s+/g, ' ');
+    }
+
+    function submitAnswer() {
+      if (state.answeredCurrent) return;
+      const q = getActiveQuestion();
+      let isCorrect = false;
+
+      if (q.type === 'mcq' || q.type === 'case') {
+        if (state.mcqChoice === null) { alert('Hãy chọn một đáp án trước khi kiểm tra!'); return; }
+        isCorrect = state.mcqChoice === q.answer;
+        document.getElementById(`opt-${q.answer}`).classList.add('correct');
+        if (!isCorrect) document.getElementById(`opt-${state.mcqChoice}`).classList.add('wrong');
+      }
+      else if (q.type === 'tf') {
+        if (Object.keys(state.tfChoices).length < q.statements.length) {
+          alert('Hãy chọn Đúng hoặc Sai cho cả 4 ý nhé!'); return;
+        }
+        isCorrect = q.statements.every((st, i) => {
+          const ok = state.tfChoices[i] === st.ans;
+          document.getElementById(`tf-row-${i}`).classList.add(ok ? 'correct-row' : 'wrong-row');
+          return ok;
+        });
+      }
+      else if (q.type === 'fill') {
+        const val = normalizeText(document.getElementById('fill-input').value);
+        if (!val) { alert('Hãy nhập câu trả lời vào ô trống!'); return; }
+        isCorrect = q.answers.some(a => normalizeText(a) === val);
+      }
+      else if (q.type === 'drag') {
+        if (Object.keys(state.dragAssign).length < q.items.length) {
+          alert('Hãy xếp hết tất cả các thẻ vào nhóm phân loại!'); return;
+        }
+        isCorrect = q.items.every((it, i) => state.dragAssign[i] === it.zone);
+      }
+      else if (q.type === 'match') {
+        if (Object.keys(state.matchPairs).length < q.pairs.length) {
+          alert('Hãy ghép đủ cả 4 cặp nhé!'); return;
+        }
+        isCorrect = q.pairs.every((_, i) => state.matchPairs[i] === i);
+      }
+
+      state.answeredCurrent = true;
+      stopTimer();
+
+      const fb = document.getElementById('feedback-box');
+      const fbText = document.getElementById('feedback-text');
+      const fbAct = document.getElementById('feedback-actions');
+      fbAct.innerHTML = '';
+
+      if (isCorrect) {
+        AudioSys.correct();
+        state.streak += 1;
+        const pts = state.isRemedial ? 10 : (20 + Math.min(15, state.streak * 3));
+        state.score += pts;
+        if (state.teacherMode) {
+          state.teams[state.activeTeam].score += 10;
+          renderTeams();
+        }
+        if (!state.isRemedial) state.qStatus[state.currQ] = 'ok';
+
+        fb.className = 'feedback-box show ok';
+        fbText.innerHTML = `<b>🎉 Chính xác! (+${pts} XP)</b> — ${q.explain}`;
+        document.getElementById('btn-submit').style.display = 'none';
+        document.getElementById('btn-next').style.display = 'inline-block';
+        document.getElementById('btn-next').textContent = state.isRemedial ? 'Quay lại hành trình ➡' : 'Tiếp theo ➡';
+      } else {
+        AudioSys.wrong();
+        state.streak = 0;
+        if (!state.isRemedial) {
+          state.qStatus[state.currQ] = 'err';
+          const exists = state.mistakes.some(m => m.regionId === state.currRegion && m.qIdx === state.currQ);
+          if (!exists) {
+            state.mistakes.push({
+              regionId: state.currRegion,
+              qIdx: state.currQ,
+              prompt: q.prompt,
+              explain: q.explain
+            });
+          }
+        }
+
+        fb.className = 'feedback-box show err';
+        fbText.innerHTML = `<b>❌ Chưa chính xác!</b> — <i>Giải thích:</i> ${q.explain}`;
+
+        const retryBtn = document.createElement('button');
+        retryBtn.className = 'cta-btn cta-primary';
+        retryBtn.style.padding = '7px 12px';
+        retryBtn.textContent = '🔄 Sửa lại câu này';
+        retryBtn.onclick = () => { AudioSys.click(); loadQuestion(); };
+        fbAct.appendChild(retryBtn);
+
+        if (!state.isRemedial && REMEDIAL_BANK[state.currRegion]) {
+          const drillBtn = document.createElement('button');
+          drillBtn.className = 'cta-btn cta-coral';
+          drillBtn.style.padding = '7px 12px';
+          drillBtn.textContent = '🎯 Luyện câu tương tự';
+          drillBtn.onclick = () => {
+            AudioSys.click();
+            state.isRemedial = true;
+            state.remedialQ = REMEDIAL_BANK[state.currRegion];
+            loadQuestion();
+          };
+          fbAct.appendChild(drillBtn);
+        }
+
+        document.getElementById('btn-submit').style.display = 'none';
+        document.getElementById('btn-next').style.display = 'inline-block';
+        document.getElementById('btn-next').textContent = 'Bỏ qua & Tiếp tục ➡';
+      }
+
+      updateHUD();
+      saveState();
+    }
+
+    function teacherReveal() {
+      const q = getActiveQuestion();
+      let ansStr = '';
+      if (q.type === 'mcq' || q.type === 'case') ansStr = ['A', 'B', 'C', 'D'][q.answer] + '. ' + q.options[q.answer];
+      else if (q.type === 'tf') ansStr = q.statements.map((s, i) => `${['a','b','c','d'][i]}: ${s.ans ? 'Đúng' : 'Sai'}`).join(' | ');
+      else if (q.type === 'fill') ansStr = q.displayAnswer;
+      else if (q.type === 'drag') ansStr = q.items.map(it => `${it.text} → [${q.zones[it.zone]}]`).join(' ; ');
+      else if (q.type === 'match') ansStr = q.pairs.map((p, i) => `${i + 1}) ${p.left} ⇔ ${p.right}`).join(' ; ');
+
+      const fb = document.getElementById('feedback-box');
+      fb.className = 'feedback-box show ok';
+      document.getElementById('feedback-text').innerHTML = `<b>👁 ĐÁP ÁN:</b> ${ansStr}<br><small>${q.explain}</small>`;
+      document.getElementById('btn-next').style.display = 'inline-block';
+    }
+
+    function nextQuestion() {
+      AudioSys.click();
+      if (state.isRemedial) {
+        state.isRemedial = false;
+        loadQuestion();
+        return;
+      }
+      const reg = REGIONS[state.currRegion];
+      if (state.currQ < reg.questions.length - 1) {
+        state.currQ += 1;
+        loadQuestion();
+      } else {
+        completeRegion(state.currRegion);
+      }
+    }
+
+    function completeRegion(regionIdx) {
+      AudioSys.unlock();
+      launchConfetti();
+      if (!state.completedRegions.includes(regionIdx)) {
+        state.completedRegions.push(regionIdx);
+        state.score += 50;
+      }
+      if (state.unlockedUpTo <= regionIdx && regionIdx < REGIONS.length - 1) {
+        state.unlockedUpTo = regionIdx + 1;
+      }
+      saveState();
+      exitChallenge();
+
+      const reg = REGIONS[regionIdx];
+      const nextText = regionIdx < REGIONS.length - 1
+        ? `Vùng đất tiếp theo <b>"${REGIONS[regionIdx + 1].name}"</b> đã được mở khóa!`
+        : `Tất cả 6 vùng đất đã được chinh phục! Nhấn vào <b>RƯƠNG KHO BÁU</b> để nhận phần thưởng tối thượng!`;
+
+      openModal(
+        `🎉 Chinh phục ${reg.name}!`,
+        `<div style="text-align:center;">
+          <div style="font-size:3.5em;">${reg.item}</div>
+          <h3 style="color:var(--mint); margin:8px 0;">Nhận bảo bối: ${reg.itemName} (+50 XP)</h3>
+          <p style="color:#cbd5e1;">🏅 Mở khóa huy hiệu: <b style="color:var(--gold)">${reg.badge}</b></p>
+          <p style="color:#e2e8f0; margin-top:12px;">${nextText}</p>
+        </div>`
+      );
+    }
+
+    function openFinalTreasure() {
+      if (!state.teacherMode && state.completedRegions.length < REGIONS.length) {
+        AudioSys.wrong();
+        alert(`Hãy thu thập đủ 6 bảo bối ở 6 vùng đất trước khi mở Rương Kho Báu nhé! (Hiện có ${state.completedRegions.length}/6)`);
+        return;
+      }
+      AudioSys.unlock();
+      launchConfetti();
+      openModal(
+        '🏆 KHO BÁU TRI THỨC KHTN 8',
+        `<div style="text-align:center;">
+          <div style="font-size:4em;">👑💎💰</div>
+          <h2 style="color:var(--gold); margin:8px 0;">CHÚC MỪNG NHÀ THÁM HIỂM XUẤT SẮC!</h2>
+          <p style="color:#e2e8f0;">Bạn đã làm chủ trọn vẹn đề cương cuối học kì I môn KHTN 8 (Bài 7 → Bài 15).</p>
+          <div style="display:inline-block; background:rgba(251,191,36,0.18); border:2px solid var(--gold); border-radius:14px; padding:12px 24px; margin:10px 0;">
+            Tổng điểm tích lũy: <b style="color:var(--gold); font-size:1.3em;">${state.score} XP</b> · Bảo bối: <b>${state.completedRegions.length}/6</b>
+          </div>
+          <p style="color:#94a3b8; font-size:0.9em;">Sẵn sàng tự tin đạt điểm 9–10 trong bài kiểm tra Cuối Kì I!</p>
+        </div>`
+      );
+    }
+
+    /* ======================== MODAL HUY HIỆU & SỔ TAY LỖI SAI ======================== */
+    function openBadges() {
+      AudioSys.click();
+      let html = '<div class="badges-grid">';
+      REGIONS.forEach((r, idx) => {
+        const ok = state.completedRegions.includes(idx);
+        html += `
+          <div class="badge-item ${ok ? 'unlocked' : ''}">
+            <div style="font-size:2.2em;">${ok ? r.item : '🔒'}</div>
+            <div style="font-weight:800; color:var(--gold); margin-top:6px;">${r.badge}</div>
+            <div style="font-size:0.8em; color:#94a3b8;">${r.name}</div>
+          </div>
+        `;
+      });
+      html += '</div>';
+      openModal('🏆 Bộ Sưu Tập Huy Hiệu & Bảo Bối', html);
+    }
+
+    function openNotebook() {
+      AudioSys.click();
+      if (state.mistakes.length === 0) {
+        openModal('📓 Sổ Tay Ôn Lại Lỗi Sai', '<p style="color:#4ade80; font-weight:700;">Tuyệt vời! Bạn chưa ghi nhận lỗi sai nào cần ôn lại.</p>');
+        return;
+      }
+      let html = '<div style="display:flex; flex-direction:column; gap:10px;">';
+      state.mistakes.forEach((m, i) => {
+        html += `
+          <div style="background:rgba(255,255,255,0.06); border-left:4px solid var(--coral); padding:10px 14px; border-radius:10px;">
+            <div style="font-weight:700; color:#fda4af;">Vùng ${m.regionId + 1} – Câu ${m.qIdx + 1}:</div>
+            <div style="font-size:0.92em; margin:4px 0;">${m.prompt}</div>
+            <div style="font-size:0.88em; color:#86efac;">💡 ${m.explain}</div>
+            <button class="hud-btn" style="margin-top:6px; background:var(--blue);" onclick="closeModal(); enterRegion(${m.regionId}); state.currQ=${m.qIdx}; loadQuestion();">🎯 Luyện lại câu này</button>
+          </div>
+        `;
+      });
+      html += '</div>';
+      openModal('📓 Sổ Tay Lỗi Sai Cần Khắc Phục', html);
+    }
+
+    function openModal(title, bodyHtml) {
+      document.getElementById('modal-title').innerHTML = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-overlay').classList.add('show');
+    }
+    function closeModal() {
+      AudioSys.click();
+      document.getElementById('modal-overlay').classList.remove('show');
+    }
+
+    /* ======================== TIỆN ÍCH: TIMER, ÂM THANH, FULLSCREEN, PHÁO HOA ======================== */
+    function cycleTimer() {
+      const opts = [15, 30, 45, 60];
+      const next = opts[(opts.indexOf(state.timerDuration) + 1) % opts.length];
+      state.timerDuration = next;
+      state.timerLeft = next;
+      document.getElementById('timer-val').textContent = next;
+      AudioSys.click();
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.timerLeft = state.timerDuration;
+      document.getElementById('timer-val').textContent = state.timerLeft;
+      state.timerHandle = setInterval(() => {
+        state.timerLeft -= 1;
+        document.getElementById('timer-val').textContent = state.timerLeft;
+        if (state.timerLeft <= 5 && state.timerLeft > 0) AudioSys.tone(880, 0.06, 'sine', 0.08);
+        if (state.timerLeft <= 0) {
+          stopTimer();
+          AudioSys.wrong();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerHandle) {
+        clearInterval(state.timerHandle);
+        state.timerHandle = null;
+      }
+    }
+
+    function toggleSound() {
+      AudioSys.enabled = !AudioSys.enabled;
+      const btn = document.getElementById('btn-sound');
+      btn.textContent = AudioSys.enabled ? '🔊' : '🔇';
+      btn.classList.toggle('active', AudioSys.enabled);
+    }
+
+    function toggleLargeText() {
+      AudioSys.click();
+      document.body.classList.toggle('large-text');
+      document.getElementById('btn-text').classList.toggle('active');
+    }
+
+    function toggleFullscreen() {
+      AudioSys.click();
+      const elem = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (elem.requestFullscreen) elem.requestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    }
+
+    function resetProgress() {
+      if (!confirm('Bạn có chắc muốn xóa toàn bộ tiến trình để chơi lại từ đầu?')) return;
+      localStorage.removeItem('khtn8_treasure_v1');
+      state.score = 0;
+      state.streak = 0;
+      state.unlockedUpTo = 0;
+      state.completedRegions = [];
+      state.mistakes = [];
+      renderMap();
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = canvas.parentElement.clientHeight;
+      const colors = ['#fbbf24', '#38bdf8', '#4ade80', '#f43f5e', '#c084fc'];
+      const parts = Array.from({ length: 85 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 100,
+        vx: (Math.random() - 0.5) * 5,
+        vy: 3 + Math.random() * 4,
+        size: 6 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360
+      }));
+      let frame = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        parts.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += 6;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot * Math.PI / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+        frame++;
+        if (frame < 120) requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Khởi chạy ban đầu
+    loadState();
+    renderMap();
+  </script>
+</body>
+</html>
+```
