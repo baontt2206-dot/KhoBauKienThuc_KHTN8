@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -1975,7 +1974,7 @@
             state.dragPicked = idx;
             e.dataTransfer.setData('text/plain', idx);
           };
-          chip.onclick = () => {
+          chip.onclick = (e) => { e.stopPropagation();
             if (state.answeredCurrent) return;
             AudioSys.click();
             document.querySelectorAll('.drag-chip').forEach(c => c.classList.remove('picked'));
@@ -2464,4 +2463,3 @@
   </script>
 </body>
 </html>
-```
