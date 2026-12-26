@@ -771,6 +771,64 @@
         justify-content: center;
       }
     }
+  /* Tự động thu nhỏ kích thước chữ & thanh công cụ trên cả điện thoại dọc và ngang */
+@media (max-width: 950px), (max-height: 550px) {
+  body {
+    min-height: 100dvh;
+    font-size: calc(11px * var(--font-scale));
+  }
+  .hud-bar {
+    height: auto;
+    min-height: 44px;
+    padding: 5px 8px;
+    gap: 4px 6px;
+  }
+  .brand {
+    gap: 6px;
+    font-size: 0.95em;
+  }
+  .brand-icon {
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+    border-radius: 7px;
+  }
+  .hud-stats, .hud-actions {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .stat-pill, .hud-btn {
+    padding: 4px 7px;
+    font-size: 0.82em;
+  }
+  .overlay-screen {
+    padding: 8px;
+    align-items: center;
+    overflow-y: auto;
+  }
+  .welcome-card, .modal-card {
+    max-height: 92dvh;
+    overflow-y: auto;
+    width: 96%;
+  }
+}
+
+/* Riêng khi cầm dọc điện thoại: thu gọn khung bản đồ vừa chiều rộng */
+@media (max-aspect-ratio: 1/1) {
+  #app-stage {
+    width: 100vw;
+    height: 100dvh;
+  }
+  #adventure-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .map-footer {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+}
   </style>
 </head>
 <body>
@@ -2473,6 +2531,21 @@
     loadState();
     renderMap();
   </script>
+<script>
+  function syncMobileMapScale() {
+    const svg = document.getElementById('adventure-svg');
+    if (!svg) return;
+    // Khi cầm dọc điện thoại hoặc màn hình hẹp: dùng meet để thu nhỏ trọn vẹn 6 đảo vừa chiều ngang
+    if (window.innerHeight > window.innerWidth || window.innerWidth < 768) {
+      svg.setAttribute('preserveAspectRatio', 'xMidYMin meet');
+    } else {
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    }
+  }
+  window.addEventListener('resize', syncMobileMapScale);
+  window.addEventListener('DOMContentLoaded', syncMobileMapScale);
+  syncMobileMapScale();
+</script>
 </body>
 </html>
 
